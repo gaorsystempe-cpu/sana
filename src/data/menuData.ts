@@ -22,6 +22,15 @@ export const IMG_PIZZA = '/src/assets/images/fit_pizza_pepperoni_1797394950243.j
 export const IMG_EDITORIAL_HERO_VERTICAL = '/src/assets/images/sana_portal_mobile_hero_1797872465414.jpg';
 export const IMG_EDITORIAL_MATCHA_POUR = '/src/assets/images/sana_intro_matcha_editorial_1797872465766.jpg';
 
+const LEGACY_SHARED_IMAGES = new Set<string>([
+  HERO_IMAGE,
+  IMG_FRAPPE_MATCHA,
+  IMG_COFFEE,
+  IMG_PANCAKES,
+  IMG_SANDWICH,
+  IMG_PIZZA,
+]);
+
 export const INITIAL_MENU: MenuItem[] = [
   // BEBIDAS FRÍAS - FIT FRAPPÉS
   {
@@ -31,7 +40,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 18,
     description: '27 g de proteína vegetal, sin azúcares añadidos. Sabor cacao sublime.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/frappe_sublime_1797885164228.jpg',
     badge: '27g Proteína',
     available: true,
     allowMilkOptions: true,
@@ -43,7 +52,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 18,
     description: '27 g de proteína vegetal, sin azúcares añadidos. Cremoso sabor cheesecake con fresas.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/frappe_cheesecake_fresa_1797885162604.jpg',
     badge: '27g Proteína',
     available: true,
     allowMilkOptions: true,
@@ -55,7 +64,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 18,
     description: '27 g de proteína vegetal, sin azúcares añadidos. Vainilla natural.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/frappe_vainilla_1797885163986.jpg',
     badge: '27g Proteína',
     available: true,
     allowMilkOptions: true,
@@ -67,7 +76,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 18,
     description: '27 g de proteína vegetal, sin azúcares añadidos. Cacao y notas cítricas de naranja.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/frappe_chomp_naranja_1797885164364.jpg',
     badge: '27g Proteína',
     available: true,
     allowMilkOptions: true,
@@ -79,7 +88,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 18,
     description: '27 g de proteína vegetal, sin azúcares añadidos. Cookies & cream fit.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/frappe_oreo_1797885163843.jpg',
     badge: '27g Proteína',
     available: true,
     allowMilkOptions: true,
@@ -105,7 +114,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 16,
     description: 'Matcha ceremonial de Uji, leche y compota sin azúcar de fresa fresca.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/matcha_strawberry_1797885165298.jpg',
     badge: 'Favorito',
     available: true,
     allowMilkOptions: true,
@@ -118,7 +127,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 16,
     description: 'Matcha ceremonial de Uji, leche y compota sin azúcar de mango maduro.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/matcha_mango_1797885179642.jpg',
     badge: 'Uji Japón',
     available: true,
     allowMilkOptions: true,
@@ -130,7 +139,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 16,
     description: 'Matcha ceremonial de Uji, leche y compota sin azúcar de piña golden.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/matcha_pina_1797885180541.jpg',
     badge: 'Uji Japón',
     available: true,
     allowMilkOptions: true,
@@ -142,7 +151,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 16,
     description: 'Matcha ceremonial de Uji, leche y compota sin azúcar de arándanos.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/matcha_blueberry_1797885182587.jpg',
     badge: 'Uji Japón',
     available: true,
     allowMilkOptions: true,
@@ -156,7 +165,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 13,
     description: 'Lúcuma peruana, plátano, leche de almendras y yogurt.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/smoothie_lucuma_1797885179702.jpg',
     available: true,
   },
   {
@@ -166,7 +175,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 13,
     description: 'Fresas, mango, plátano, mandarina, leche de coco y yogurt.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/smoothie_amanecer_1797885181091.jpg',
     available: true,
   },
   {
@@ -176,7 +185,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 13,
     description: 'Chirimoya, plátano, espirulina azul, leche de almendras y yogurt.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/smoothie_cielo_azul_1797885182926.jpg',
     badge: 'Superfood',
     available: true,
   },
@@ -187,7 +196,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 13,
     description: 'Piña golden, leche de coco, yogurt y matcha ceremonial.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/smoothie_matcha_colada_1797885179827.jpg',
     available: true,
   },
 
@@ -199,7 +208,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 8,
     description: 'Espresso de especialidad Villa Rica diluido en agua filtrada con hielo.',
-    image: IMG_COFFEE,
+    image: '/src/assets/images/iced_americano_1797885224643.jpg',
     available: true,
   },
   {
@@ -209,7 +218,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 12,
     description: 'Espresso de especialidad con leche fría y hielo.',
-    image: IMG_COFFEE,
+    image: '/src/assets/images/iced_latte_1797885222348.jpg',
     available: true,
     allowMilkOptions: true,
   },
@@ -220,6 +229,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 3,
     description: 'Botella de agua mineral natural sin gas.',
+    image: '/src/assets/images/agua_sin_gas_1797885226438.jpg',
     available: true,
   },
   {
@@ -229,6 +239,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 3,
     description: 'Botella de agua mineral con gas.',
+    image: '/src/assets/images/agua_con_gas_1797885224043.jpg',
     available: true,
   },
   {
@@ -238,6 +249,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 2,
     description: 'Gaseosa sin azúcar en presentación 300 ml.',
+    image: '/src/assets/images/coca_zero_1797885226342.jpg',
     available: true,
   },
   {
@@ -247,6 +259,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Frías',
     price: 2,
     description: 'Gaseosa nacional sin azúcar en presentación 300 ml.',
+    image: '/src/assets/images/inka_zero_1797885227945.jpg',
     available: true,
   },
 
@@ -258,7 +271,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Calientes',
     price: 8,
     description: 'Caturra y Catuaí de Villa Rica – Perú (1,650 m.s.n.m). Espresso diluido en agua caliente.',
-    image: IMG_COFFEE,
+    image: '/src/assets/images/cafe_americano_1797885242956.jpg',
     badge: 'Villa Rica',
     available: true,
   },
@@ -269,7 +282,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Calientes',
     price: 8,
     description: 'Extracción concentrada de café puro de finca La Despreciada.',
-    image: IMG_COFFEE,
+    image: '/src/assets/images/cafe_espresso_1797885243449.jpg',
     badge: 'Villa Rica',
     available: true,
   },
@@ -293,7 +306,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Calientes',
     price: 13,
     description: 'Espresso con leche vaporizada y una capa ligera de crema.',
-    image: IMG_COFFEE,
+    image: '/src/assets/images/cafe_latte_1797885242497.jpg',
     available: true,
     allowMilkOptions: true,
   },
@@ -304,7 +317,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Calientes',
     price: 11,
     description: 'Espresso, leche y abundante espuma aterciopelada de leche.',
-    image: IMG_COFFEE,
+    image: '/src/assets/images/cafe_capuchino_1797885243513.jpg',
     available: true,
     allowMilkOptions: true,
   },
@@ -315,7 +328,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Calientes',
     price: 14,
     description: 'Té matcha ceremonial batido a mano con leche vaporizada.',
-    image: IMG_FRAPPE_MATCHA,
+    image: '/src/assets/images/matcha_caliente_1797885243249.jpg',
     available: true,
     allowMilkOptions: true,
   },
@@ -328,6 +341,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Calientes',
     price: 7,
     description: 'Infusión aromática de flor de Jamaica, toronjil y naranja.',
+    image: '/src/assets/images/infusion_pasion_carmesi_1797885244115.jpg',
     available: true,
   },
   {
@@ -337,6 +351,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Calientes',
     price: 7,
     description: 'Cedrón, flor de overo y lavanda relajante.',
+    image: '/src/assets/images/infusion_atardecer_floral_1797885246425.jpg',
     available: true,
   },
   {
@@ -346,6 +361,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Bebidas Calientes',
     price: 7,
     description: 'Hojas frescas de menta y muña andina.',
+    image: '/src/assets/images/infusion_frescor_andes_1797885267043.jpg',
     available: true,
   },
 
@@ -357,7 +373,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 20,
     description: 'Sin gluten, 30 g proteína. Masa de vainilla con fresas, arándanos, plátano, nueces y maple.',
-    image: IMG_PANCAKES,
+    image: '/src/assets/images/pancake_vainilla_1797885264689.jpg',
     badge: '30g Proteína',
     available: true,
     allowBaseChoice: true,
@@ -369,7 +385,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 20,
     description: 'Sin gluten, 30 g proteína. Masa de chocolate con arándanos, plátano, nueces y fudge.',
-    image: IMG_PANCAKES,
+    image: '/src/assets/images/pancake_chocolate_1797885269267.jpg',
     badge: '30g Proteína',
     available: true,
     allowBaseChoice: true,
@@ -381,7 +397,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 22,
     description: 'Sin gluten, 30 g proteína. Masa de vainilla con chispas, fresas, plátano, arándanos y fudge.',
-    image: IMG_PANCAKES,
+    image: '/src/assets/images/pancake_chispas_1797885269649.jpg',
     badge: '30g Proteína',
     available: true,
     allowBaseChoice: true,
@@ -406,7 +422,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 22,
     description: 'Sin gluten, 30 g proteína. Masa de chocolate con plátano, mantequilla de maní, fudge y maní.',
-    image: IMG_PANCAKES,
+    image: '/src/assets/images/pancake_chocomani_1797885269016.jpg',
     badge: '30g Proteína',
     available: true,
     allowBaseChoice: true,
@@ -420,7 +436,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 18,
     description: 'Focaccia de masa madre rellena de pollo grillado, queso y cebollas caramelizadas.',
-    image: IMG_SANDWICH,
+    image: '/src/assets/images/sand_pollo_caramelizado_1797885285877.jpg',
     badge: 'Masa Madre',
     available: true,
   },
@@ -431,7 +447,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 17,
     description: 'Pan brioche artesanal con pollo desmenuzado, mayonesa de yogurt, apio, nueces y lechuga.',
-    image: IMG_SANDWICH,
+    image: '/src/assets/images/sand_clasico_pollo_1797885286143.jpg',
     badge: 'Masa Madre',
     available: true,
   },
@@ -442,7 +458,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 17,
     description: 'Focaccia de masa madre rellena de queso mantecoso fundido, jamón de pavo y mayonesa.',
-    image: IMG_SANDWICH,
+    image: '/src/assets/images/sand_focaccia_mixta_1797885287357.jpg',
     available: true,
   },
   {
@@ -464,7 +480,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 18,
     description: 'Pan focaccia relleno de queso mantecoso, pepperoni crocante, salsa de tomate y miel picante.',
-    image: IMG_SANDWICH,
+    image: '/src/assets/images/sand_bee_peroni_1797885285123.jpg',
     available: true,
   },
   {
@@ -474,7 +490,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 18,
     description: 'Pan brioche relleno de pollo, mayonesa de yogurt, piña en trozos, pecanas y lechuga.',
-    image: IMG_SANDWICH,
+    image: '/src/assets/images/sand_tropical_1797885286326.jpg',
     available: true,
   },
 
@@ -486,7 +502,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 20,
     description: 'Brioche en leche sin lactosa y huevo sin azúcar. Vainilla, miel de maple, mermelada, frutas rojas y chantilly.',
-    image: HERO_IMAGE,
+    image: '/src/assets/images/tostada_francesa_1797885305129.jpg',
     badge: 'Sin Azúcar',
     available: true,
   },
@@ -497,7 +513,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 21,
     description: 'Brioche tostado con queso mantecoso, palta, albahaca, tomate cherry, huevos, aceite de oliva y balsámico.',
-    image: IMG_SANDWICH,
+    image: '/src/assets/images/avocado_toast_caprese_1797885305082.jpg',
     badge: 'Brunch',
     available: true,
   },
@@ -510,7 +526,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 16,
     description: 'Chía reposada en leche de coco con yogurt, granola, mermelada, fresas, arándanos y mango.',
-    image: HERO_IMAGE,
+    image: '/src/assets/images/bowl_chia_1797885306587.jpg',
     available: true,
   },
   {
@@ -520,7 +536,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 16,
     description: 'Yogurt griego cremoso con granola artesanal, arándanos, fresas y mermelada de frutos rojos.',
-    image: HERO_IMAGE,
+    image: '/src/assets/images/bowl_yogurt_granola_1797885306510.jpg',
     available: true,
   },
   {
@@ -530,7 +546,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 16,
     description: 'Avena cocida en leche y especias, servida con plátano, arándanos, nueces y mix de semillas.',
-    image: HERO_IMAGE,
+    image: '/src/assets/images/bowl_avena_1797885303626.jpg',
     available: true,
   },
 
@@ -542,7 +558,7 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 20,
     description: 'Sin gluten, 30 g de proteína. Salsa boloñesa, 80 g de mozzarella, parmesano y albahaca fresca.',
-    image: IMG_PIZZA,
+    image: '/src/assets/images/pizza_margherita_1797885308465.jpg',
     badge: '30g Proteína',
     available: true,
   },
@@ -565,11 +581,24 @@ export const INITIAL_MENU: MenuItem[] = [
     section: 'Cocina & Brunch',
     price: 22,
     description: 'Sin gluten, 30 g de proteína. Salsa boloñesa, 80 g de mozzarella, jamón de pavo y trozos de piña.',
-    image: IMG_PIZZA,
+    image: '/src/assets/images/pizza_hawaiana_1797885307274.jpg',
     badge: '30g Proteína',
     available: true,
   },
 ];
+
+const MENU_IMAGE_BY_ID = new Map(INITIAL_MENU.map((item) => [item.id, item.image]));
+
+export function syncMenuImages(menu: MenuItem[]): MenuItem[] {
+  return menu.map((item) => {
+    const uniqueImage = MENU_IMAGE_BY_ID.get(item.id);
+    if (!uniqueImage) return item;
+    if (!item.image || (LEGACY_SHARED_IMAGES.has(item.image) && item.image !== uniqueImage)) {
+      return { ...item, image: uniqueImage };
+    }
+    return item;
+  });
+}
 
 export const INITIAL_TABLES: TableInfo[] = [
   { number: 1, name: 'Mesa 01', zone: 'Salón', seats: 2, status: 'ocupada', qrCode: '4821', currentOrderId: 'ord-demo-1' },

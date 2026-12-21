@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { DEFAULT_BUSINESS_SETTINGS, INITIAL_STAFF, INITIAL_STORE } from '../data/menuData';
+import { DEFAULT_BUSINESS_SETTINGS, INITIAL_STAFF, INITIAL_STORE, syncMenuImages } from '../data/menuData';
 import type {
   AppStoreState,
   BusinessSettings,
@@ -75,6 +75,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (parsed && Array.isArray(parsed.tables)) {
           return {
             ...parsed,
+            menu: Array.isArray(parsed.menu) ? syncMenuImages(parsed.menu) : INITIAL_STORE.menu,
             staff:
               Array.isArray(parsed.staff) && parsed.staff.length > 0
                 ? parsed.staff
@@ -124,6 +125,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (active && data && Array.isArray(data.menu)) {
           persistLocal({
             ...data,
+            menu: syncMenuImages(data.menu),
             staff: Array.isArray(data.staff) && data.staff.length > 0 ? data.staff : INITIAL_STAFF,
           });
         }
@@ -139,7 +141,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         try {
           const parsed = JSON.parse(event.data);
           if (parsed?.type === 'state' && parsed.state) {
-            persistLocal(parsed.state);
+            persistLocal({
+              ...parsed.state,
+              menu: Array.isArray(parsed.state.menu) ? syncMenuImages(parsed.state.menu) : INITIAL_STORE.menu,
+            });
           }
         } catch {
           // ignore malformed heartbeat

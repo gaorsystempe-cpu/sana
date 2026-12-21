@@ -3,7 +3,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { DEFAULT_BUSINESS_SETTINGS, INITIAL_STAFF, INITIAL_STORE } from './src/data/menuData.ts';
+import { DEFAULT_BUSINESS_SETTINGS, INITIAL_STAFF, INITIAL_STORE, syncMenuImages } from './src/data/menuData.ts';
 import type { AppStoreState, BusinessSettings, Order, OrderStatus, PaymentMethod, TableStatus } from './src/types.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -20,6 +20,7 @@ function ensureTableQrCodes(data: AppStoreState): AppStoreState {
   const seedCodes = new Map(INITIAL_STORE.tables.map((t) => [t.number, t.qrCode]));
   return {
     ...data,
+    menu: Array.isArray(data.menu) ? syncMenuImages(data.menu) : structuredClone(INITIAL_STORE.menu),
     staff: Array.isArray(data.staff) && data.staff.length > 0 ? data.staff : structuredClone(INITIAL_STAFF),
     settings: {
       ...DEFAULT_BUSINESS_SETTINGS,

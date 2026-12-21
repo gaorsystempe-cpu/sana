@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Coffee, UtensilsCrossed } from 'lucide-react';
 
 interface FoodImageProps {
@@ -10,6 +10,10 @@ interface FoodImageProps {
 
 export const FoodImage: React.FC<FoodImageProps> = ({ src, alt, category, className = '' }) => {
   const [failed, setFailed] = useState(false);
+
+  useEffect(() => {
+    setFailed(false);
+  }, [src]);
 
   if (!src || failed) {
     const isDrink = ['Fit Frappés', 'Matcha', 'Smoothies', 'Iced & Refrescos', 'Café de Especialidad', 'Infusiones'].includes(category);
