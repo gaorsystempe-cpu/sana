@@ -1271,38 +1271,38 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                   ))}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
+                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-4">
                   {posFilteredMenu.map((item) => (
                     <motion.button
                       key={item.id}
                       whileHover={{ y: -2 }}
                       whileTap={{ scale: 0.97 }}
                       onClick={() => addPosProduct(item)}
-                      className="group flex flex-col justify-between overflow-hidden rounded-2xl bg-white shadow-[0_4px_16px_rgba(22,25,22,0.06)] hover:shadow-[0_10px_26px_rgba(61,107,53,0.16)] text-left dark:border dark:border-[#302A24] dark:bg-[#1B1815] dark:hover:border-[#74A86B] transition"
+                      className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_4px_18px_rgba(22,25,22,0.07)] hover:shadow-[0_12px_28px_rgba(61,107,53,0.18)] text-left dark:border-[#302A24] dark:bg-[#1B1815] dark:hover:border-[#74A86B] transition"
                     >
-                      <div className="relative h-28 w-full bg-[#E8E6E0] dark:bg-[#231F1B] overflow-hidden">
+                      <div className="relative h-36 sm:h-40 w-full bg-[#E8E6E0] dark:bg-[#231F1B] overflow-hidden">
                         <FoodImage
                           src={item.image}
                           alt={item.name}
                           category={item.category}
-                          className="h-full w-full object-cover group-hover:scale-108 transition-transform duration-300"
+                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
                         />
-                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/55 to-transparent" />
-                        <span className="absolute bottom-2 right-2 rounded-lg bg-white/95 px-2.5 py-0.5 font-mono tabular-nums text-xs font-extrabold text-[#1D3E19] shadow-sm backdrop-blur-sm dark:bg-[#12100E]/92 dark:text-[#8BC082]">
-                          S/ {item.price}
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/50 to-transparent" />
+                        <span className="absolute bottom-2.5 right-2.5 rounded-lg bg-white/95 px-2.5 py-1 font-mono tabular-nums text-sm font-extrabold text-[#1D3E19] shadow-md backdrop-blur-sm dark:bg-[#12100E]/92 dark:text-[#8BC082]">
+                          S/ {item.price.toFixed(2)}
                         </span>
                       </div>
-                      <div className="p-3 flex items-end justify-between gap-2 w-full">
+                      <div className="p-3.5 flex items-end justify-between gap-2.5 w-full">
                         <div className="min-w-0">
-                          <p className="text-[10px] font-bold uppercase tracking-wide text-[#3D6B35] dark:text-[#8BC082] truncate">
+                          <p className="text-[11px] font-bold uppercase tracking-wide text-[#3D6B35] dark:text-[#8BC082] truncate">
                             {item.category}
                           </p>
-                          <p className="mt-0.5 text-xs font-bold text-[#161916] dark:text-[#F5EFE4] line-clamp-2 leading-snug">
+                          <p className="mt-0.5 text-sm font-extrabold text-[#161916] dark:text-[#FAF5EC] line-clamp-2 leading-snug">
                             {item.name}
                           </p>
                         </div>
-                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#161916] text-white group-hover:bg-[#3D6B35] dark:bg-[#2A2520] dark:text-[#F5EFE4] dark:group-hover:bg-[#74A86B] dark:group-hover:text-[#12100E] transition">
-                          <Plus className="w-3.5 h-3.5" />
+                        <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-xl bg-[#3D6B35] text-white shadow-sm group-hover:bg-[#2F5528] dark:bg-[#74A86B] dark:text-[#12100E] transition">
+                          <Plus className="w-4 h-4 stroke-[2.5]" />
                         </span>
                       </div>
                     </motion.button>
@@ -1498,20 +1498,32 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
             {state.menu.map((item) => (
               <div
                 key={item.id}
-                className="flex items-center justify-between gap-3 rounded-2xl border border-[#E2E0D9] bg-[#FFFFFF] dark:border-[#302A24] dark:bg-[#1B1815] p-3.5"
+                className="flex items-center gap-3.5 rounded-2xl border border-[#E2E0D9] bg-[#FFFFFF] dark:border-[#302A24] dark:bg-[#1B1815] p-3.5 shadow-sm"
               >
+                <div className="h-16 w-16 shrink-0 overflow-hidden rounded-xl bg-[#E8E6E0] dark:bg-[#26211D]">
+                  <FoodImage
+                    src={item.image}
+                    alt={item.name}
+                    category={item.category}
+                    className="h-full w-full object-cover"
+                  />
+                </div>
                 <div className="min-w-0 flex-1">
-                  <p className="text-[11px] font-medium text-[#3D6B35] dark:text-[#74A86B] truncate">{item.category}</p>
-                  <p className="font-display text-sm font-semibold truncate">{item.name}</p>
-                  <div className="mt-2 flex items-center gap-2">
-                    <span className="text-xs text-[#5A5E59] dark:text-[#A99F91]">S/</span>
+                  <p className="text-[11px] font-bold uppercase tracking-wide text-[#3D6B35] dark:text-[#8BC082] truncate">
+                    {item.category}
+                  </p>
+                  <p className="font-display text-[15px] font-extrabold text-[#161916] dark:text-[#FAF5EC] truncate">
+                    {item.name}
+                  </p>
+                  <div className="mt-1.5 flex items-center gap-1.5">
+                    <span className="text-xs font-bold text-[#525651] dark:text-[#A99F91]">S/</span>
                     <input
                       type="number"
                       min="1"
                       step="0.5"
                       value={item.price}
                       onChange={(e) => updateMenuItem(item.id, { price: Number(e.target.value) || 0 })}
-                      className="w-20 h-8 rounded-lg border border-[#E2E0D9] bg-[#F7F6F2] px-2 font-mono tabular-nums text-xs text-[#161916] focus:outline-none focus:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#141210] dark:text-[#F5EFE4] dark:focus:border-[#74A86B]"
+                      className="w-20 h-9 rounded-lg border border-[#E2E0D9] bg-[#F7F6F2] px-2 font-mono tabular-nums text-sm font-bold text-[#161916] focus:outline-none focus:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#141210] dark:text-[#FAF5EC] dark:focus:border-[#74A86B]"
                     />
                   </div>
                 </div>

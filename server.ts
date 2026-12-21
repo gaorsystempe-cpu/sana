@@ -3,7 +3,7 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { DEFAULT_BUSINESS_SETTINGS, INITIAL_STORE } from './src/data/menuData.ts';
+import { DEFAULT_BUSINESS_SETTINGS, INITIAL_STAFF, INITIAL_STORE } from './src/data/menuData.ts';
 import type { AppStoreState, BusinessSettings, Order, OrderStatus, PaymentMethod, TableStatus } from './src/types.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -20,6 +20,7 @@ function ensureTableQrCodes(data: AppStoreState): AppStoreState {
   const seedCodes = new Map(INITIAL_STORE.tables.map((t) => [t.number, t.qrCode]));
   return {
     ...data,
+    staff: Array.isArray(data.staff) && data.staff.length > 0 ? data.staff : structuredClone(INITIAL_STAFF),
     settings: {
       ...DEFAULT_BUSINESS_SETTINGS,
       ...(data.settings || {}),
@@ -109,8 +110,13 @@ async function startServer() {
 
   app.post('/api/auth/pin', (req, res) => {
     const { pin, role } = req.body as { pin?: string; role?: string };
-    const matched = store.staff.find(
-      (s) => s.active && s.pin === String(pin || '').trim() && (!role || s.role === role || s.role === 'admin')
+    const normalizedPin = String(pin ?? '').trim();
+    const staffPool = Array.isArray(store.staff) && store.staff.length > 0 ? store.staff : INITIAL_STAFF;
+    const matched = staffPool.find(
+      (s) =>
+        s.active &&
+        String(s.pin).trim() === normalizedPin &&
+        (!role || s.role === role || s.role === 'admin')
     );
     if (!matched) {
       res.status(401).json({ error: 'PIN incorrecto o sin permiso para este rol' });

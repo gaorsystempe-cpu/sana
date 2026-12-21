@@ -1,5 +1,5 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { DEFAULT_BUSINESS_SETTINGS, INITIAL_STORE } from '../data/menuData';
+import { DEFAULT_BUSINESS_SETTINGS, INITIAL_STAFF, INITIAL_STORE } from '../data/menuData';
 import type {
   AppStoreState,
   BusinessSettings,
@@ -75,6 +75,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (parsed && Array.isArray(parsed.tables)) {
           return {
             ...parsed,
+            staff:
+              Array.isArray(parsed.staff) && parsed.staff.length > 0
+                ? parsed.staff
+                : INITIAL_STAFF,
             settings: {
               ...DEFAULT_BUSINESS_SETTINGS,
               ...(parsed.settings || {}),
@@ -118,7 +122,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
       .then((res) => (res.ok ? res.json() : null))
       .then((data: AppStoreState | null) => {
         if (active && data && Array.isArray(data.menu)) {
-          persistLocal(data);
+          persistLocal({
+            ...data,
+            staff: Array.isArray(data.staff) && data.staff.length > 0 ? data.staff : INITIAL_STAFF,
+          });
         }
       })
       .catch(() => {
@@ -150,27 +157,17 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
 
   const loginWithPin = useCallback(
     async (pin: string, requiredRole?: Exclude<UserRole, 'cliente'>) => {
-      try {
-        const res = await fetch('/api/auth/pin', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ pin, role: requiredRole }),
-        });
-        if (res.ok) {
-          const data = await res.json();
-          setStaffSession(data.user);
-          localStorage.setItem(AUTH_KEY, JSON.stringify(data.user));
-          return { ok: true, user: data.user as StaffSession };
-        }
-        const errData = await res.json().catch(() => ({}));
-        return { ok: false, error: errData.error || 'PIN inválido' };
-      } catch {
-        // Offline PIN verification fallback against cached staff
-        const matched = state.staff.find(
-          (s) => s.active && s.pin === pin.trim() && (!requiredRole || s.role === requiredRole || s.role === 'admin')
+      const normalizedPin = String(pin || '').trim();
+      const verifyLocal = () => {
+        const staffPool = state.staff.length > 0 ? state.staff : INITIAL_STAFF;
+        const matched = staffPool.find(
+          (s) =>
+            s.active &&
+            String(s.pin).trim() === normalizedPin &&
+            (!requiredRole || s.role === requiredRole || s.role === 'admin'),
         );
         if (!matched) {
-          return { ok: false, error: 'PIN incorrecto o sin permisos para este portal' };
+          return { ok: false, error: 'PIN incorrecto o sin permiso para este rol' };
         }
         const session: StaffSession = {
           id: matched.id,
@@ -179,8 +176,47 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
           avatarColor: matched.avatarColor,
         };
         setStaffSession(session);
-        localStorage.setItem(AUTH_KEY, JSON.stringify(session));
+        try {
+          localStorage.setItem(AUTH_KEY, JSON.stringify(session));
+        } catch {
+          // ignore storage errors
+        }
         return { ok: true, user: session };
+      };
+
+      try {
+        const res = await fetch('/api/auth/pin', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ pin: normalizedPin, role: requiredRole }),
+        });
+        const contentType = res.headers.get('content-type') || '';
+        const isJson = contentType.includes('application/json');
+
+        if (res.ok && isJson) {
+          const data = await res.json();
+          if (data?.user?.id && data?.user?.role) {
+            setStaffSession(data.user);
+            try {
+              localStorage.setItem(AUTH_KEY, JSON.stringify(data.user));
+            } catch {
+              // ignore storage errors
+            }
+            return { ok: true, user: data.user as StaffSession };
+          }
+        }
+
+        // Only treat an explicit JSON 401 from our real backend as an invalid PIN.
+        // For 404/405/500/HTML responses (e.g. static hosting like Vercel or proxy outage),
+        // fall back seamlessly to local staff verification.
+        if (res.status === 401 && isJson) {
+          const errData = await res.json().catch(() => ({}));
+          return { ok: false, error: errData.error || 'PIN incorrecto o sin permiso para este rol' };
+        }
+
+        return verifyLocal();
+      } catch {
+        return verifyLocal();
       }
     },
     [state.staff]

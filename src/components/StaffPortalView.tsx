@@ -56,13 +56,14 @@ export const StaffPortalView: React.FC<StaffPortalViewProps> = ({
     },
   ];
 
-  const submitPin = async (pin: string) => {
+  const submitPin = async (pin: string, roleOverride?: Exclude<UserRole, 'cliente'>) => {
     setLoading(true);
     setErrorMsg('');
-    const res = await loginWithPin(pin, selectedRole || undefined);
+    const targetRole = roleOverride ?? selectedRole ?? undefined;
+    const res = await loginWithPin(pin, targetRole);
     setLoading(false);
     if (res.ok && res.user) {
-      const dest = selectedRole || res.user.role;
+      const dest = targetRole || res.user.role;
       setPinValue('');
       onSuccessRoute(dest);
     } else {
@@ -213,21 +214,24 @@ export const StaffPortalView: React.FC<StaffPortalViewProps> = ({
             ) : (
               <div className="mt-3 flex justify-center gap-3 text-[11px] font-medium">
                 <button
-                  onClick={() => void submitPin('1111')}
+                  type="button"
+                  onClick={() => void submitPin('1111', 'mesero')}
                   className="text-[#3D6B35] dark:text-[#74A86B] hover:underline"
                 >
                   Demo Mesero
                 </button>
                 <span className="text-[#CFC2AC] dark:text-[#3A332B]">·</span>
                 <button
-                  onClick={() => void submitPin('2222')}
+                  type="button"
+                  onClick={() => void submitPin('2222', 'cocina')}
                   className="text-[#C07F38] dark:text-[#D8A468] hover:underline"
                 >
                   Demo Cocina
                 </button>
                 <span className="text-[#CFC2AC] dark:text-[#3A332B]">·</span>
                 <button
-                  onClick={() => void submitPin('0000')}
+                  type="button"
+                  onClick={() => void submitPin('0000', 'admin')}
                   className="text-[#161916] dark:text-[#F5EFE4] hover:underline"
                 >
                   Demo Admin

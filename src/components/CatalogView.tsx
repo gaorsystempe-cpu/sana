@@ -568,7 +568,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 animate={{ opacity: 1, scale: 1 }}
                 exit={{ opacity: 0.4 }}
                 transition={{ duration: 0.5, ease: [0.16, 1, 0.3, 1] }}
-                className="relative h-52 sm:h-68 w-full"
+                className="relative h-64 sm:h-80 w-full"
               >
                 <FoodImage
                   src={activeHero.image}
@@ -576,30 +576,30 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   category={activeHero.category}
                   className="h-full w-full object-cover"
                 />
-                <div className="absolute inset-0 bg-gradient-to-t from-[#12100E] via-[#12100E]/55 to-transparent" />
-                <div className="absolute inset-0 bg-gradient-to-r from-[#12100E]/85 via-[#12100E]/35 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-t from-[#100E0C]/92 via-[#100E0C]/35 to-transparent" />
+                <div className="absolute inset-0 bg-gradient-to-r from-[#100E0C]/72 via-[#100E0C]/20 to-transparent" />
 
                 <div className="absolute inset-x-0 bottom-0 p-5 sm:p-8 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
                   <div className="max-w-xl">
-                    <p className="inline-flex items-center gap-1.5 text-xs font-medium text-[#A3D19B]">
-                      <Sparkles className="w-3.5 h-3.5" />
+                    <p className="inline-flex items-center gap-1.5 text-xs sm:text-sm font-bold text-[#B3E0AA] drop-shadow-sm">
+                      <Sparkles className="w-4 h-4" />
                       Destacado · {activeHero.category}
                     </p>
-                    <h2 className="mt-1 font-display text-2xl sm:text-3xl font-bold text-[#F5EFE4] [text-wrap:balance]">
+                    <h2 className="mt-1 font-display text-2xl sm:text-4xl font-extrabold text-white drop-shadow-[0_2px_10px_rgba(0,0,0,0.45)] [text-wrap:balance]">
                       {activeHero.name}
                     </h2>
-                    <p className="mt-1 text-xs sm:text-sm text-[#D6CEC2] line-clamp-2">
+                    <p className="mt-1.5 text-sm sm:text-[15px] font-medium text-[#F5EFE4]/95 line-clamp-2 drop-shadow-sm">
                       {activeHero.description}
                     </p>
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="font-mono text-xl font-bold text-white">
+                    <span className="font-mono text-2xl font-extrabold text-white drop-shadow-sm">
                       S/ {activeHero.price.toFixed(2)}
                     </span>
                     <button
                       onClick={() => openItemModal(activeHero)}
-                      className="min-h-[44px] inline-flex items-center gap-2 rounded-xl bg-[#74A86B] px-5 py-2.5 text-sm font-bold text-[#12100E] hover:bg-[#84B87B] active:scale-95 transition whitespace-nowrap"
+                      className="min-h-[46px] inline-flex items-center gap-2 rounded-xl bg-[#74A86B] px-5 py-2.5 text-sm font-extrabold text-[#12100E] hover:bg-[#84B87B] active:scale-95 transition whitespace-nowrap shadow-lg"
                     >
                       Ordenar
                       <ChevronRight className="w-4 h-4" />
@@ -615,8 +615,8 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   key={item.id}
                   onClick={() => setHeroIdx(idx)}
                   aria-label={`Ver ${item.name}`}
-                  className={`h-1.5 rounded-full transition-all ${
-                    idx === heroIdx ? 'w-6 bg-[#74A86B]' : 'w-2 bg-white/40 hover:bg-white/60'
+                  className={`h-2 rounded-full transition-all ${
+                    idx === heroIdx ? 'w-7 bg-[#8BC082]' : 'w-2.5 bg-white/55 hover:bg-white/80'
                   }`}
                 />
               ))}
@@ -633,7 +633,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               placeholder="Buscar matcha, fit pancakes, focaccia, pizza..."
-              className="w-full h-11 rounded-xl border border-black/[0.06] bg-white pl-10 pr-10 text-sm text-[#161916] shadow-[0_1px_8px_rgba(22,25,22,0.04)] placeholder:text-[#7A7E79] focus:border-[#3D6B35] focus:shadow-[0_2px_12px_rgba(61,107,53,0.12)] dark:border-[#302A24] dark:bg-[#1B1815] dark:text-[#F5EFE4] dark:placeholder:text-[#786F64] dark:focus:border-[#74A86B] dark:shadow-none focus:outline-none transition"
+              className="w-full h-12 rounded-xl border border-black/[0.08] bg-white pl-10 pr-10 text-sm sm:text-[15px] font-medium text-[#161916] shadow-[0_1px_8px_rgba(22,25,22,0.04)] placeholder:text-[#6B6F6A] focus:border-[#3D6B35] focus:shadow-[0_2px_12px_rgba(61,107,53,0.12)] dark:border-[#302A24] dark:bg-[#1B1815] dark:text-[#FAF5EC] dark:placeholder:text-[#8E8376] dark:focus:border-[#74A86B] dark:shadow-none focus:outline-none transition"
             />
             {searchQuery && (
               <button
@@ -653,10 +653,10 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 <button
                   key={cat}
                   onClick={() => setSelectedCategory(cat)}
-                  className={`min-h-[40px] shrink-0 rounded-xl px-3.5 py-2 text-xs font-semibold transition whitespace-nowrap ${
+                  className={`min-h-[42px] shrink-0 rounded-xl px-4 py-2 text-[13px] font-bold transition whitespace-nowrap ${
                     active
                       ? 'bg-[#161916] text-white shadow-[0_4px_12px_rgba(22,25,22,0.18)] dark:bg-[#F5EFE4] dark:text-[#12100E] dark:shadow-sm'
-                      : 'border border-black/[0.05] bg-white text-[#525651] shadow-[0_1px_4px_rgba(22,25,22,0.04)] hover:bg-[#E8E6E0] hover:text-[#161916] dark:border-[#302A24] dark:bg-[#1B1815] dark:text-[#A99F91] dark:shadow-none dark:hover:text-white'
+                      : 'border border-black/[0.07] bg-white text-[#3F433E] shadow-[0_1px_4px_rgba(22,25,22,0.04)] hover:bg-[#E8E6E0] hover:text-[#161916] dark:border-[#302A24] dark:bg-[#1B1815] dark:text-[#CFC5B8] dark:shadow-none dark:hover:text-white'
                   }`}
                 >
                   {cat}
@@ -669,20 +669,22 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         {/* Los Favoritos Rail (shown after selecting Local or Delivery) */}
         {featuredItems.length > 0 && selectedCategory === 'Todos' && !searchQuery && (
           <section className="mb-7">
-            <div className="flex items-center justify-between mb-3">
-              <h2 className="font-display text-base sm:text-lg font-bold">
+            <div className="flex items-center justify-between mb-3.5">
+              <h2 className="font-display text-lg sm:text-xl font-extrabold text-[#161916] dark:text-[#FAF5EC]">
                 Los favoritos de Sana
               </h2>
-              <span className="text-xs text-[#5A5E59] dark:text-[#A99F91]">Más pedidos</span>
+              <span className="text-xs sm:text-sm font-semibold text-[#525651] dark:text-[#CFC5B8]">
+                Más pedidos
+              </span>
             </div>
-            <div className="flex gap-3.5 overflow-x-auto no-scrollbar pb-1 snap-x">
+            <div className="flex gap-4 overflow-x-auto no-scrollbar pb-2 snap-x">
               {featuredItems.map((item) => (
                 <button
                   key={`fav-${item.id}`}
                   onClick={() => openItemModal(item)}
-                  className="group w-56 sm:w-64 shrink-0 snap-start overflow-hidden rounded-2xl border border-transparent bg-white shadow-[0_2px_14px_rgba(22,25,22,0.06)] hover:shadow-[0_10px_24px_rgba(22,25,22,0.12)] hover:-translate-y-0.5 dark:border-[#302A24] dark:bg-[#1B1815] dark:shadow-none dark:hover:border-[#74A86B] text-left transition-all duration-200"
+                  className="group w-64 sm:w-72 shrink-0 snap-start overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_4px_18px_rgba(22,25,22,0.08)] hover:shadow-[0_12px_28px_rgba(22,25,22,0.14)] hover:-translate-y-0.5 dark:border-[#302A24] dark:bg-[#1B1815] dark:shadow-none dark:hover:border-[#74A86B] text-left transition-all duration-200"
                 >
-                  <div className="relative h-32 w-full overflow-hidden">
+                  <div className="relative h-44 sm:h-48 w-full overflow-hidden bg-[#E8E6E0] dark:bg-[#26211D]">
                     <FoodImage
                       src={item.image}
                       alt={item.name}
@@ -690,14 +692,18 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                       className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                     />
                   </div>
-                  <div className="p-3.5">
+                  <div className="p-4">
                     <div className="flex items-center justify-between gap-2">
-                      <span className="text-[11px] font-semibold text-[#3D6B35] dark:text-[#74A86B] truncate">
+                      <span className="text-xs font-bold uppercase tracking-wide text-[#3D6B35] dark:text-[#8BC082] truncate">
                         {item.category}
                       </span>
-                      <span className="font-mono text-xs font-bold text-[#161916] dark:text-[#F5EFE4] shrink-0">S/ {item.price.toFixed(2)}</span>
+                      <span className="font-mono text-sm sm:text-base font-extrabold text-[#161916] dark:text-[#FAF5EC] shrink-0">
+                        S/ {item.price.toFixed(2)}
+                      </span>
                     </div>
-                    <p className="mt-0.5 font-display text-sm font-bold text-[#161916] dark:text-[#F5EFE4] truncate">{item.name}</p>
+                    <p className="mt-1 font-display text-base sm:text-[17px] font-extrabold text-[#161916] dark:text-[#FAF5EC] truncate">
+                      {item.name}
+                    </p>
                   </div>
                 </button>
               ))}
@@ -723,7 +729,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             </button>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-5">
             {filteredMenu.map((item) => (
               <motion.article
                 key={item.id}
@@ -732,47 +738,46 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ duration: 0.25 }}
                 onClick={() => openItemModal(item)}
-                className="group flex cursor-pointer items-stretch gap-3.5 rounded-2xl border border-transparent bg-white p-3.5 shadow-[0_2px_14px_rgba(22,25,22,0.06)] hover:shadow-[0_10px_28px_rgba(22,25,22,0.11)] hover:-translate-y-0.5 dark:border-[#302A24] dark:bg-[#1B1815] dark:shadow-none dark:hover:border-[#74A86B] transition-all duration-200"
+                className="group flex flex-col cursor-pointer overflow-hidden rounded-2xl border border-black/[0.06] bg-white shadow-[0_4px_18px_rgba(22,25,22,0.07)] hover:shadow-[0_14px_32px_rgba(22,25,22,0.13)] hover:-translate-y-0.5 dark:border-[#302A24] dark:bg-[#1B1815] dark:shadow-none dark:hover:border-[#74A86B] transition-all duration-200"
               >
-                <div className="relative h-24 w-24 sm:h-28 sm:w-28 shrink-0 overflow-hidden rounded-xl bg-[#E8E6E0] dark:bg-[#26211D]">
+                <div className="relative h-52 sm:h-56 w-full shrink-0 overflow-hidden bg-[#E8E6E0] dark:bg-[#26211D]">
                   <FoodImage
                     src={item.image}
                     alt={item.name}
                     category={item.category}
                     className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
                   />
+                  {item.badge && (
+                    <span className="absolute bottom-3 left-3 rounded-lg bg-black/68 px-2.5 py-1 text-xs font-bold text-white backdrop-blur-md shadow-sm">
+                      {item.badge}
+                    </span>
+                  )}
                 </div>
 
-                <div className="flex flex-1 flex-col justify-between min-w-0">
+                <div className="flex flex-1 flex-col justify-between p-4 sm:p-5">
                   <div>
-                    <p className="text-[11px] font-semibold truncate">
-                      <span className="text-[#3D6B35] dark:text-[#74A86B]">{item.category}</span>
-                      {item.badge && (
-                        <>
-                          <span className="mx-1.5 text-[#5A5E59]/45 dark:text-[#A99F91]/45" aria-hidden="true">·</span>
-                          <span className="text-[#5A5E59] dark:text-[#A99F91] font-medium">{item.badge}</span>
-                        </>
-                      )}
+                    <p className="text-xs font-bold uppercase tracking-wide text-[#3D6B35] dark:text-[#8BC082] truncate">
+                      {item.category}
                     </p>
-                    <h3 className="mt-0.5 font-display text-[15px] sm:text-base font-bold leading-snug text-[#161916] dark:text-[#F5EFE4] line-clamp-2">
+                    <h3 className="mt-1 font-display text-lg sm:text-[19px] font-extrabold leading-snug text-[#161916] dark:text-[#FAF5EC] line-clamp-2">
                       {item.name}
                     </h3>
-                    <p className="mt-1 text-xs text-[#5A5E59] dark:text-[#A99F91] line-clamp-2 leading-relaxed">
+                    <p className="mt-1.5 text-[13px] sm:text-sm font-medium text-[#3F433E] dark:text-[#D5CBC0] line-clamp-2 leading-relaxed">
                       {item.description}
                     </p>
                   </div>
 
-                  <div className="mt-2.5 flex items-center justify-between gap-2">
-                    <span className="font-mono text-[15px] font-bold tracking-tight text-[#161916] dark:text-[#F5EFE4]">
+                  <div className="mt-4 flex items-center justify-between gap-3 pt-3 border-t border-black/[0.06] dark:border-[#2C2621]">
+                    <span className="font-mono text-lg sm:text-xl font-extrabold tracking-tight text-[#161916] dark:text-[#FAF5EC]">
                       S/ {item.price.toFixed(2)}
                     </span>
                     <button
                       onClick={(e) => quickAddItem(item, e)}
-                      className="min-h-[38px] min-w-[38px] flex items-center justify-center rounded-xl bg-[#161916] text-white shadow-[0_3px_10px_rgba(22,25,22,0.18)] hover:bg-[#3D6B35] hover:shadow-[0_4px_12px_rgba(61,107,53,0.28)] dark:bg-[#74A86B]/18 dark:text-[#74A86B] dark:shadow-none dark:hover:bg-[#74A86B] dark:hover:text-[#12100E] active:scale-95 transition px-3 gap-1 text-xs font-semibold"
+                      className="min-h-[42px] inline-flex items-center justify-center rounded-xl bg-[#3D6B35] text-white shadow-[0_4px_12px_rgba(61,107,53,0.28)] hover:bg-[#2F5528] dark:bg-[#74A86B] dark:text-[#12100E] dark:shadow-none dark:hover:bg-[#84B87B] active:scale-95 transition px-4 gap-1.5 text-xs sm:text-sm font-extrabold"
                       aria-label={`Agregar ${item.name}`}
                     >
-                      <Plus className="w-4 h-4 stroke-[2.5]" />
-                      <span className="hidden sm:inline">Agregar</span>
+                      <Plus className="w-4 h-4 stroke-[2.75]" />
+                      <span>Agregar</span>
                     </button>
                   </div>
                 </div>
@@ -848,7 +853,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               onClick={(e) => e.stopPropagation()}
               className="w-full max-w-md rounded-t-3xl sm:rounded-3xl border border-[#E2E0D9] bg-[#FFFFFF] dark:border-[#302A24] dark:bg-[#1B1815] overflow-hidden shadow-2xl max-h-[90vh] flex flex-col"
             >
-              <div className="relative h-48 w-full shrink-0">
+              <div className="relative h-60 sm:h-64 w-full shrink-0 bg-[#E8E6E0] dark:bg-[#26211D]">
                 <FoodImage
                   src={activeItem.image}
                   alt={activeItem.name}
@@ -857,7 +862,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 />
                 <button
                   onClick={() => setActiveItem(null)}
-                  className="absolute top-3 right-3 min-h-[40px] min-w-[40px] flex items-center justify-center rounded-full bg-black/60 text-white backdrop-blur-md hover:bg-black/80 transition"
+                  className="absolute top-3 right-3 min-h-[42px] min-w-[42px] flex items-center justify-center rounded-full bg-black/68 text-white backdrop-blur-md hover:bg-black/85 transition shadow-md"
                   aria-label="Cerrar detalle"
                 >
                   <X className="w-5 h-5" />
@@ -866,16 +871,18 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
               <div className="flex-1 overflow-y-auto p-5 space-y-5">
                 <div>
-                  <p className="text-xs font-semibold text-[#3D6B35] dark:text-[#74A86B]">
+                  <p className="text-xs font-bold uppercase tracking-wide text-[#3D6B35] dark:text-[#8BC082]">
                     {activeItem.section} · {activeItem.category}
                   </p>
                   <div className="mt-1 flex items-start justify-between gap-3">
-                    <h3 className="font-display text-xl font-bold">{activeItem.name}</h3>
-                    <span className="font-mono text-lg font-bold shrink-0">
+                    <h3 className="font-display text-2xl font-extrabold leading-tight text-[#161916] dark:text-[#FAF5EC]">
+                      {activeItem.name}
+                    </h3>
+                    <span className="font-mono text-xl font-extrabold text-[#161916] dark:text-[#FAF5EC] shrink-0">
                       S/ {activeItem.price.toFixed(2)}
                     </span>
                   </div>
-                  <p className="mt-1.5 text-sm text-[#525651] dark:text-[#A99F91] leading-relaxed">
+                  <p className="mt-2 text-sm sm:text-[15px] font-medium text-[#3F433E] dark:text-[#D5CBC0] leading-relaxed">
                     {activeItem.description}
                   </p>
                 </div>
