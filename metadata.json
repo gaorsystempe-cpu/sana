@@ -1,0 +1,6 @@
+{
+  "name": "Pronto Fit & Café",
+  "description": "Catálogo virtual PWA con QR por mesa, pedidos delivery, pantalla de cocina (KDS), portal por roles y POS estilo Odoo.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
