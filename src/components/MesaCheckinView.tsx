@@ -9,6 +9,8 @@ import {
   Phone,
   QrCode,
   RefreshCw,
+  ScanLine,
+  Upload,
   User,
 } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
@@ -92,10 +94,15 @@ export const MesaCheckinView: React.FC<MesaCheckinViewProps> = ({
   const [cameraError, setCameraError] = useState<string | null>(null);
   const [cameraActive, setCameraActive] = useState(false);
   const [retryCount, setRetryCount] = useState(0);
+  const [simulating, setSimulating] = useState(false);
+  const [readingImage, setReadingImage] = useState(false);
+  const [detectedTable, setDetectedTable] = useState<{ number: number; name: string } | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
+  const fileInputRef = useRef<HTMLInputElement | null>(null);
   const streamRef = useRef<MediaStream | null>(null);
   const rafRef = useRef<number>(0);
+  const detectTimerRef = useRef<number | null>(null);
 
   // Cycle appetizing banner photos
   useEffect(() => {
@@ -117,6 +124,38 @@ export const MesaCheckinView: React.FC<MesaCheckinViewProps> = ({
     setCameraActive(false);
   }, []);
 
+  const completeScanToCustomerStep = useCallback(
+    (tableNumber: number) => {
+      const table = state.tables.find((t) => t.number === tableNumber);
+      stopScanner();
+      setCameraError(null);
+      setSimulating(false);
+      setDetectedTable({
+        number: tableNumber,
+        name: table?.name || `Mesa ${String(tableNumber).padStart(2, '0')}`,
+      });
+
+      if (detectTimerRef.current) {
+        window.clearTimeout(detectTimerRef.current);
+      }
+      detectTimerRef.current = window.setTimeout(() => {
+        setDetectedTable(null);
+        setVerifiedTableNum(tableNumber);
+        setStep('customer-info');
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      }, 650);
+    },
+    [state.tables, stopScanner],
+  );
+
+  useEffect(() => {
+    return () => {
+      if (detectTimerRef.current) {
+        window.clearTimeout(detectTimerRef.current);
+      }
+    };
+  }, []);
+
   const handleScannedQr = useCallback(
     (payload: string) => {
       const tableNumber = parseTableQrPayload(payload);
@@ -131,18 +170,81 @@ export const MesaCheckinView: React.FC<MesaCheckinViewProps> = ({
         return;
       }
 
-      stopScanner();
-      setCameraError(null);
-      setVerifiedTableNum(tableNumber);
-      setStep('customer-info');
-      window.scrollTo({ top: 0, behavior: 'smooth' });
+      completeScanToCustomerStep(tableNumber);
     },
-    [state.tables, stopScanner],
+    [state.tables, completeScanToCustomerStep],
   );
+
+  const handleSimulateScan = () => {
+    if (simulating || detectedTable || readingImage) return;
+    const demoTable = state.tables[0];
+    if (!demoTable) return;
+    setCameraError(null);
+    setSimulating(true);
+    if (detectTimerRef.current) {
+      window.clearTimeout(detectTimerRef.current);
+    }
+    detectTimerRef.current = window.setTimeout(() => {
+      completeScanToCustomerStep(demoTable.number);
+    }, 900);
+  };
+
+  const handleUploadQrImage = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    e.target.value = '';
+    if (!file) return;
+
+    setCameraError(null);
+    setReadingImage(true);
+
+    const objectUrl = URL.createObjectURL(file);
+    const img = new Image();
+    img.onload = () => {
+      try {
+        const canvas = document.createElement('canvas');
+        const maxSide = 1280;
+        const scale = Math.min(1, maxSide / Math.max(img.naturalWidth, img.naturalHeight));
+        canvas.width = Math.max(1, Math.round(img.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(img.naturalHeight * scale));
+        const ctx = canvas.getContext('2d', { willReadFrequently: true });
+        if (!ctx) {
+          setCameraError('No pudimos leer la imagen. Intenta con otra captura del QR.');
+          setReadingImage(false);
+          URL.revokeObjectURL(objectUrl);
+          return;
+        }
+        ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+        const imageData = ctx.getImageData(0, 0, canvas.width, canvas.height);
+        const decoded = jsQR(imageData.data, imageData.width, imageData.height, {
+          inversionAttempts: 'attemptBoth',
+        });
+        setReadingImage(false);
+        URL.revokeObjectURL(objectUrl);
+
+        if (!decoded?.data) {
+          setCameraError(
+            'No detectamos un código QR en esa imagen. Asegúrate de que el QR se vea nítido y completo.',
+          );
+          return;
+        }
+        handleScannedQr(decoded.data);
+      } catch {
+        setReadingImage(false);
+        URL.revokeObjectURL(objectUrl);
+        setCameraError('Ocurrió un error al analizar la imagen. Prueba con otra foto.');
+      }
+    };
+    img.onerror = () => {
+      setReadingImage(false);
+      URL.revokeObjectURL(objectUrl);
+      setCameraError('No pudimos abrir ese archivo de imagen.');
+    };
+    img.src = objectUrl;
+  };
 
   // Start live camera scanner whenever on Step 1
   useEffect(() => {
-    if (step !== 'scan') {
+    if (step !== 'scan' || detectedTable) {
       stopScanner();
       return;
     }
@@ -217,7 +319,7 @@ export const MesaCheckinView: React.FC<MesaCheckinViewProps> = ({
       cancelled = true;
       stopScanner();
     };
-  }, [step, retryCount, stopScanner, handleScannedQr]);
+  }, [step, retryCount, detectedTable, stopScanner, handleScannedQr]);
 
   const handleConfirmCustomer = (e: React.FormEvent) => {
     e.preventDefault();
@@ -374,46 +476,124 @@ export const MesaCheckinView: React.FC<MesaCheckinViewProps> = ({
                       className="h-full w-full object-cover"
                     />
                     <canvas ref={canvasRef} className="hidden" />
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      accept="image/*"
+                      onChange={handleUploadQrImage}
+                      className="hidden"
+                      aria-label="Subir imagen de código QR"
+                    />
 
                     {/* Animated Glowing Scan Frame */}
                     <div className="pointer-events-none absolute inset-0 flex items-center justify-center">
-                      <div className="relative h-48 w-48 rounded-2xl border-2 border-[#74A86B] shadow-[0_0_0_9999px_rgba(0,0,0,0.48)] overflow-hidden">
+                      <motion.div
+                        animate={
+                          simulating
+                            ? { scale: [1, 1.05, 1] }
+                            : { scale: 1 }
+                        }
+                        transition={
+                          simulating
+                            ? { duration: 0.55, repeat: Infinity, ease: 'easeInOut' }
+                            : { duration: 0.2 }
+                        }
+                        className="relative h-48 w-48 rounded-2xl border-2 border-[#74A86B] shadow-[0_0_0_9999px_rgba(0,0,0,0.48)] overflow-hidden"
+                      >
                         <motion.div
                           animate={{ y: ['0%', '100%', '0%'] }}
-                          transition={{ duration: 2.2, repeat: Infinity, ease: 'easeInOut' }}
+                          transition={{
+                            duration: simulating ? 0.65 : 2.2,
+                            repeat: Infinity,
+                            ease: 'easeInOut',
+                          }}
                           className="absolute inset-x-0 top-0 h-0.5 bg-gradient-to-r from-transparent via-[#A4DE98] to-transparent shadow-[0_0_12px_#74A86B]"
                         />
-                      </div>
+                      </motion.div>
                     </div>
 
-                    {!cameraActive && !cameraError && (
+                    {!cameraActive && !cameraError && !simulating && !detectedTable && !readingImage && (
                       <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#161916]/85 text-[#F5EFE4] p-4 text-center">
                         <Camera className="w-7 h-7 text-[#74A86B] mb-2 animate-pulse" />
                         <p className="text-xs font-medium">Activando cámara...</p>
                       </div>
                     )}
+
+                    {(simulating || readingImage) && !detectedTable && (
+                      <div className="absolute inset-0 flex flex-col items-center justify-center bg-[#162814]/65 backdrop-blur-[2px] text-[#FAF5EC] p-4 text-center">
+                        <ScanLine className="w-8 h-8 text-[#A4DE98] mb-2 animate-pulse" />
+                        <p className="text-sm font-bold">
+                          {readingImage ? 'Leyendo imagen QR...' : 'Escaneando mesa de prueba...'}
+                        </p>
+                      </div>
+                    )}
+
+                    {detectedTable && (
+                      <motion.div
+                        initial={{ opacity: 0, scale: 0.92 }}
+                        animate={{ opacity: 1, scale: 1 }}
+                        className="absolute inset-0 flex flex-col items-center justify-center bg-[#1C3818]/92 backdrop-blur-sm text-[#FAF5EC] p-4 text-center"
+                      >
+                        <motion.div
+                          initial={{ scale: 0 }}
+                          animate={{ scale: 1 }}
+                          transition={{ type: 'spring', stiffness: 460, damping: 18 }}
+                          className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#74A86B] text-[#12100E] mb-2.5 shadow-lg"
+                        >
+                          <CheckCircle2 className="w-7 h-7" />
+                        </motion.div>
+                        <p className="font-display text-lg font-bold">
+                          {detectedTable.name} detectada
+                        </p>
+                        <p className="text-xs text-[#CFE5C9] mt-0.5">
+                          Continuando con tu pedido...
+                        </p>
+                      </motion.div>
+                    )}
                   </div>
 
                   {cameraError ? (
-                    <div className="space-y-3">
-                      <div className="rounded-xl border border-amber-500/35 bg-amber-500/12 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 leading-relaxed">
-                        {cameraError}
-                      </div>
-                      <motion.button
+                    <div className="rounded-xl border border-amber-500/35 bg-amber-500/12 px-3.5 py-2.5 text-xs text-amber-900 dark:text-amber-200 leading-relaxed flex items-start justify-between gap-2.5">
+                      <span>{cameraError}</span>
+                      <button
                         type="button"
-                        whileTap={{ scale: 0.985 }}
                         onClick={() => setRetryCount((c) => c + 1)}
-                        className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#3D6B35] to-[#275122] py-3 text-sm font-bold text-white shadow-[0_8px_22px_rgba(61,107,53,0.34)] hover:brightness-105 dark:from-[#74A86B] dark:to-[#5C9154] dark:text-[#12100E] transition"
+                        className="inline-flex items-center gap-1 shrink-0 font-bold text-[#3D6B35] underline underline-offset-2 dark:text-[#8BC082]"
                       >
-                        <RefreshCw className="w-4 h-4" />
-                        <span>Reintentar cámara</span>
-                      </motion.button>
+                        <RefreshCw className="w-3.5 h-3.5" />
+                        <span>Reintentar</span>
+                      </button>
                     </div>
                   ) : (
                     <p className="text-center text-xs text-[#5A5E59] dark:text-[#A99F91]">
-                      El QR se detectará automáticamente al enfocarlo.
+                      Apunta al QR impreso de tu mesa, sube una foto o prueba la simulación.
                     </p>
                   )}
+
+                  {/* Upload QR Image & Demo Scan Actions */}
+                  <div className="grid grid-cols-2 gap-2.5">
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.98 }}
+                      disabled={simulating || readingImage || Boolean(detectedTable)}
+                      onClick={() => fileInputRef.current?.click()}
+                      className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-2xl border border-[#E2E0D9] bg-[#F7F6F2] px-3 py-2.5 text-xs sm:text-[13px] font-semibold text-[#161916] hover:bg-[#EAE8E1] dark:border-[#302A24] dark:bg-[#141210] dark:text-[#F5EFE4] dark:hover:bg-[#231F1B] disabled:opacity-50 transition"
+                    >
+                      <Upload className="w-4 h-4 text-[#3D6B35] dark:text-[#74A86B] shrink-0" />
+                      <span>Subir QR</span>
+                    </motion.button>
+
+                    <motion.button
+                      type="button"
+                      whileTap={{ scale: 0.98 }}
+                      disabled={simulating || readingImage || Boolean(detectedTable)}
+                      onClick={handleSimulateScan}
+                      className="min-h-[48px] inline-flex items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#3D6B35] to-[#275122] px-3 py-2.5 text-xs sm:text-[13px] font-bold text-white shadow-[0_6px_18px_rgba(61,107,53,0.3)] hover:brightness-105 dark:from-[#74A86B] dark:to-[#5C9154] dark:text-[#12100E] disabled:opacity-50 transition"
+                    >
+                      <ScanLine className="w-4 h-4 shrink-0" />
+                      <span>Simular escaneo</span>
+                    </motion.button>
+                  </div>
                 </motion.div>
               ) : (
                 <motion.form
