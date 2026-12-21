@@ -166,6 +166,7 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
   const [loadedOrderId, setLoadedOrderId] = useState<string | null>(null);
   const [posRightMode, setPosRightMode] = useState<'cola' | 'carta'>('cola');
   const [posQueueFilter, setPosQueueFilter] = useState<'por_cobrar' | 'abiertas' | 'delivery'>('por_cobrar');
+  const [mobilePosPanel, setMobilePosPanel] = useState<'cola' | 'carta' | 'ticket'>('cola');
 
   // Payment Screen & Receipt Modal
   const [showPaymentModal, setShowPaymentModal] = useState(false);
@@ -278,6 +279,7 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
     setPosCart(ord.items);
     setPosDiscount(ord.discountPercent || 0);
     setSelectedLineId(ord.items[0]?.cartId || null);
+    setMobilePosPanel('ticket');
   };
 
   const handleStartFreshSale = () => {
@@ -288,6 +290,7 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
     setPosDiscount(0);
     setSelectedLineId(null);
     setPosRightMode('carta');
+    setMobilePosPanel('carta');
   };
 
   const handleLoadTableIntoPos = (val: number | 'barra') => {
@@ -500,6 +503,7 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
     setLoadedOrderId(null);
     setPosTargetTable('barra');
     setPosDiscount(0);
+    setMobilePosPanel('cola');
   };
 
   // === REPORTS METRICS ===
@@ -570,27 +574,50 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
   };
 
   return (
-    <div className="min-h-screen bg-[#F1F0EC] text-[#161916] dark:bg-[#12100E] dark:text-[#F5EFE4] flex flex-col transition-colors duration-200">
-      {/* Top Odoo-inspired Header Bar */}
-      <header className="sticky top-0 z-30 border-b border-[#E2E0D9] bg-[#F1F0EC]/95 dark:border-[#302A24] dark:bg-[#12100E]/95 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1440px] items-center justify-between gap-4 px-4 py-2.5">
-          <div className="flex items-center gap-3 shrink-0">
-            <button
-              onClick={onExitToPortal}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#525651] hover:bg-[#E8E6E0] dark:text-[#A99F91] dark:hover:bg-[#1E1A17] transition"
-              aria-label="Volver al portal"
-            >
-              <ArrowLeft className="w-4 h-4" />
-            </button>
-            <div className="flex items-center gap-2">
-              <SanaLogo size="sm" tone="auto" />
-              <span className="text-xs font-medium text-[#5A5E59] dark:text-[#A99F91] whitespace-nowrap">
-                · POS &amp; Admin
-              </span>
+    <div className="relative min-h-screen bg-[#F1F0EC] text-[#161916] dark:bg-[#12100E] dark:text-[#F5EFE4] flex flex-col transition-colors duration-200 overflow-x-hidden">
+      {/* Subtle Ambient Botanical & Warm Caramel Background Glow */}
+      <div className="pointer-events-none fixed inset-0 overflow-hidden">
+        <div className="absolute -top-32 right-[10%] h-80 w-80 rounded-full bg-[#3D6B35]/10 dark:bg-[#74A86B]/10 blur-3xl" />
+        <div className="absolute bottom-[-80px] left-[28%] h-72 w-72 rounded-full bg-[#C07F38]/12 dark:bg-[#D8A468]/8 blur-3xl" />
+      </div>
+
+      {/* Top Editorial Accent Header Bar (1 row on desktop, 2 clean rows on mobile/tablet) */}
+      <header className="sticky top-0 z-30 border-b border-black/[0.06] bg-[#F7F6F2]/94 dark:border-[#302A24] dark:bg-[#161310]/94 backdrop-blur-md">
+        <div className="h-[3px] w-full bg-gradient-to-r from-[#3D6B35] via-[#C07F38] to-[#3D6B35]" />
+        <div className="mx-auto max-w-[1440px] px-3 sm:px-4 py-2 lg:py-2.5 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 lg:gap-4">
+          <div className="flex items-center justify-between gap-3">
+            <div className="flex items-center gap-2 sm:gap-3 shrink-0">
+              <button
+                onClick={onExitToPortal}
+                className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#525651] hover:bg-[#E8E6E0] dark:text-[#A99F91] dark:hover:bg-[#1E1A17] transition"
+                aria-label="Volver al portal"
+              >
+                <ArrowLeft className="w-4 h-4" />
+              </button>
+              <div className="flex items-center gap-2">
+                <SanaLogo size="sm" tone="auto" />
+                <span className="text-xs font-semibold text-[#3D6B35] dark:text-[#8BC082] whitespace-nowrap">
+                  · POS &amp; Admin
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center gap-2 shrink-0 lg:hidden">
+              <ThemeToggle compact />
+              <button
+                onClick={() => {
+                  logoutStaff();
+                  onExitToPortal();
+                }}
+                className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#E2E0D9] bg-[#FFFFFF] px-3 text-xs font-semibold text-[#161916] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#1B1815] dark:text-[#F5EFE4] dark:hover:bg-[#29241F] transition whitespace-nowrap"
+              >
+                <LogOut className="w-3.5 h-3.5" />
+                <span className="hidden sm:inline">Salir</span>
+              </button>
             </div>
           </div>
 
-          <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar">
+          <nav className="flex items-center gap-1 overflow-x-auto no-scrollbar rounded-2xl bg-[#ECEAE2]/85 p-1 dark:bg-[#1E1A17] w-full lg:w-auto">
             {navTabs.map((t) => {
               const Icon = t.icon;
               const active = activeTab === t.id;
@@ -598,21 +625,23 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                 <button
                   key={t.id}
                   onClick={() => setActiveTab(t.id)}
-                  className={`min-h-[40px] flex items-center gap-1.5 rounded-xl px-3 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
+                  className={`min-h-[38px] flex-1 lg:flex-none flex items-center justify-center gap-1.5 rounded-xl px-3 sm:px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap shrink-0 ${
                     active
-                      ? 'bg-[#3D6B35] text-white dark:bg-[#74A86B] dark:text-[#12100E]'
-                      : 'text-[#525651] hover:bg-[#E8E6E0] hover:text-[#161916] dark:text-[#A99F91] dark:hover:bg-[#1E1A17] dark:hover:text-[#F5EFE4]'
+                      ? 'bg-gradient-to-r from-[#3D6B35] to-[#275122] text-white shadow-[0_4px_12px_rgba(61,107,53,0.28)] dark:from-[#74A86B] dark:to-[#5C9154] dark:text-[#12100E]'
+                      : 'text-[#525651] hover:bg-white/70 hover:text-[#161916] dark:text-[#A99F91] dark:hover:bg-[#2A241F] dark:hover:text-[#F5EFE4]'
                   }`}
                 >
                   <Icon className="w-3.5 h-3.5" />
                   {t.label}
                   {t.id === 'pos' && readyToChargeOrders.length > 0 && (
                     <span
-                      className={`ml-0.5 font-mono tabular-nums text-[11px] font-bold ${
-                        active ? 'text-white/90 dark:text-[#12100E]/90' : 'text-[#C07F38] dark:text-[#D8A468]'
+                      className={`ml-0.5 inline-flex items-center gap-1 rounded-full px-1.5 py-0.5 font-mono tabular-nums text-[10px] font-bold leading-none ${
+                        active
+                          ? 'bg-white/22 text-white dark:bg-[#12100E]/20 dark:text-[#12100E]'
+                          : 'bg-[#C07F38] text-white dark:bg-[#D8A468] dark:text-[#12100E]'
                       }`}
                     >
-                      ({readyToChargeOrders.length})
+                      {readyToChargeOrders.length}
                     </span>
                   )}
                 </button>
@@ -620,8 +649,8 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
             })}
           </nav>
 
-          <div className="flex items-center gap-2 shrink-0">
-            <span className="hidden lg:inline text-xs text-[#5A5E59] dark:text-[#A99F91] whitespace-nowrap">
+          <div className="hidden lg:flex items-center gap-2 shrink-0">
+            <span className="text-xs text-[#5A5E59] dark:text-[#A99F91] whitespace-nowrap">
               {staffSession?.name || 'Admin'}
             </span>
             <ThemeToggle compact />
@@ -633,17 +662,21 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
               className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#E2E0D9] bg-[#FFFFFF] px-3 text-xs font-semibold text-[#161916] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#1B1815] dark:text-[#F5EFE4] dark:hover:bg-[#29241F] transition whitespace-nowrap"
             >
               <LogOut className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Salir</span>
+              <span>Salir</span>
             </button>
           </div>
         </div>
       </header>
 
-      {/* === TAB 1: ODOO-STYLE POS === */}
+      {/* === TAB 1: RESPONSIVE POS (SIDE-BY-SIDE DESKTOP, SWITCHED PANELS MOBILE/TABLET) === */}
       {activeTab === 'pos' && (
-        <div className="flex-1 mx-auto w-full max-w-[1440px] flex flex-col lg:flex-row overflow-hidden">
-          {/* Left Pane: Order Ticket + Odoo Numpad */}
-          <section className="w-full lg:w-[410px] shrink-0 border-b lg:border-b-0 lg:border-r border-[#E2E0D9] bg-[#FFFFFF] dark:border-[#302A24] dark:bg-[#181512] flex flex-col">
+        <div className="relative z-10 flex-1 mx-auto w-full max-w-[1440px] flex flex-col lg:flex-row pb-20 lg:pb-0">
+          {/* Left Pane: Warm Editorial Ticket + Tactile Numpad */}
+          <section
+            className={`${
+              mobilePosPanel === 'ticket' ? 'flex' : 'hidden'
+            } lg:flex w-full lg:w-[410px] shrink-0 lg:border-r border-black/[0.06] bg-white shadow-[6px_0_28px_rgba(22,25,22,0.04)] dark:border-[#302A24] dark:bg-[#181512] dark:shadow-none flex-col`}
+          >
             {/* Table / Order Selector */}
             <div className="p-3 border-b border-[#E2E0D9] dark:border-[#302A24] flex items-center gap-2">
               <select
@@ -721,11 +754,27 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
             {/* Ticket Lines */}
             <div className="flex-1 min-h-[180px] max-h-[300px] lg:max-h-none overflow-y-auto divide-y divide-[#E2E0D9]/60 dark:divide-[#302A24]/70">
               {posCart.length === 0 ? (
-                <div className="flex flex-col items-center justify-center h-full p-8 text-center text-[#5A5E59] dark:text-[#A99F91]">
-                  <Monitor className="w-8 h-8 mb-2 opacity-50" />
-                  <p className="text-xs font-medium">
-                    Selecciona un pedido en cola para cobrar o agrega productos desde Carta POS
+                <div className="flex flex-col items-center justify-center h-full p-8 text-center">
+                  <div className="flex h-14 w-14 items-center justify-center rounded-2xl bg-gradient-to-br from-[#EAF3E7] to-[#FAF2E6] text-[#3D6B35] shadow-sm dark:from-[#1D2B1B] dark:to-[#292116] dark:text-[#8BC082] mb-3">
+                    <Receipt className="w-7 h-7" />
+                  </div>
+                  <p className="font-display text-sm font-bold text-[#161916] dark:text-[#F5EFE4]">
+                    Tu ticket está listo
                   </p>
+                  <p className="mt-1 text-xs text-[#5A5E59] dark:text-[#A99F91] max-w-[230px]">
+                    Elige un pedido de la cola para cobrar o agrega productos desde Carta POS.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setPosRightMode('carta');
+                      setMobilePosPanel('carta');
+                    }}
+                    className="mt-3.5 min-h-[38px] inline-flex items-center gap-1.5 rounded-xl bg-[#3D6B35]/10 px-3.5 text-xs font-bold text-[#3D6B35] hover:bg-[#3D6B35] hover:text-white dark:bg-[#74A86B]/15 dark:text-[#8BC082] dark:hover:bg-[#74A86B] dark:hover:text-[#12100E] transition"
+                  >
+                    <UtensilsCrossed className="w-3.5 h-3.5" />
+                    Explorar Carta POS
+                  </button>
                 </div>
               ) : (
                 posCart.map((line) => {
@@ -766,34 +815,36 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
               )}
             </div>
 
-            {/* Totals Summary */}
-            <div className="border-t border-[#E2E0D9] bg-[#F7F6F2] px-4 py-3 space-y-1 dark:border-[#302A24] dark:bg-[#141210]">
-              <div className="flex justify-between text-xs text-[#5A5E59] dark:text-[#A99F91]">
+            {/* Editorial Deep-Botanical Totals Hero */}
+            <div className="mx-3 mt-2 rounded-2xl bg-gradient-to-br from-[#1C3319] via-[#244120] to-[#172814] px-4 py-3 text-[#FAF5EC] shadow-[0_8px_22px_rgba(28,51,25,0.22)]">
+              <div className="flex justify-between text-[11px] text-[#CFE1CA]">
                 <span>Subtotal</span>
                 <span className="font-mono tabular-nums">S/ {posSubtotal.toFixed(2)}</span>
               </div>
               {posDiscount > 0 && (
-                <div className="flex justify-between text-xs text-[#C07F38] dark:text-[#D8A468]">
+                <div className="flex justify-between text-[11px] text-[#F0C995]">
                   <span>Descuento ({posDiscount}%)</span>
                   <span className="font-mono tabular-nums">- S/ {(posSubtotal - posTotal).toFixed(2)}</span>
                 </div>
               )}
-              <div className="flex justify-between items-baseline pt-1">
-                <span className="font-display text-sm font-bold">Total a Pagar</span>
-                <span className="font-mono tabular-nums text-2xl font-bold text-[#3D6B35] dark:text-[#74A86B]">
+              <div className="flex justify-between items-baseline pt-1 mt-1 border-t border-white/12">
+                <span className="font-display text-xs font-bold uppercase tracking-wider text-[#E4B87E]">
+                  Total a Cobrar
+                </span>
+                <span className="font-mono tabular-nums text-[26px] font-extrabold leading-none text-white">
                   S/ {posTotal.toFixed(2)}
                 </span>
               </div>
             </div>
 
-            {/* Odoo Numpad + Action Buttons */}
-            <div className="border-t border-[#E2E0D9] bg-[#F1F0EC] p-3 space-y-2.5 dark:border-[#302A24] dark:bg-[#12100E]">
+            {/* Tactile Numpad + Vibrant Action Buttons */}
+            <div className="bg-white p-3 space-y-2.5 dark:bg-[#181512]">
               <div className="grid grid-cols-4 gap-1.5">
                 {['1', '2', '3'].map((d) => (
                   <button
                     key={d}
                     onClick={() => handleNumpadInput(d)}
-                    className="h-11 rounded-xl border border-[#E2E0D9] bg-[#FFFFFF] font-mono tabular-nums text-base font-semibold text-[#161916] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#1E1A17] dark:text-[#F5EFE4] dark:hover:bg-[#29241F] active:scale-95 transition"
+                    className="h-11 rounded-xl bg-[#F4F3EE] font-mono tabular-nums text-base font-bold text-[#161916] hover:bg-[#E7E4DC] dark:bg-[#221E1A] dark:text-[#F5EFE4] dark:hover:bg-[#2E2923] active:scale-95 transition"
                   >
                     {d}
                   </button>
@@ -803,10 +854,10 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                     setNumpadMode('qty');
                     setNumpadBuffer('');
                   }}
-                  className={`h-11 rounded-xl border text-xs font-semibold transition ${
+                  className={`h-11 rounded-xl text-xs font-bold transition ${
                     numpadMode === 'qty'
-                      ? 'border-[#3D6B35] bg-[#3D6B35]/15 text-[#3D6B35] dark:border-[#74A86B] dark:bg-[#74A86B]/20 dark:text-[#74A86B]'
-                      : 'border-[#E2E0D9] bg-[#FFFFFF] text-[#525651] dark:border-[#302A24] dark:bg-[#1E1A17] dark:text-[#A99F91]'
+                      ? 'bg-[#3D6B35] text-white shadow-sm dark:bg-[#74A86B] dark:text-[#12100E]'
+                      : 'bg-[#EEF5EC] text-[#2F5528] hover:bg-[#DFECDC] dark:bg-[#1E2A1C] dark:text-[#8BC082]'
                   }`}
                 >
                   Cant
@@ -816,7 +867,7 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                   <button
                     key={d}
                     onClick={() => handleNumpadInput(d)}
-                    className="h-11 rounded-xl border border-[#E2E0D9] bg-[#FFFFFF] font-mono tabular-nums text-base font-semibold text-[#161916] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#1E1A17] dark:text-[#F5EFE4] dark:hover:bg-[#29241F] active:scale-95 transition"
+                    className="h-11 rounded-xl bg-[#F4F3EE] font-mono tabular-nums text-base font-bold text-[#161916] hover:bg-[#E7E4DC] dark:bg-[#221E1A] dark:text-[#F5EFE4] dark:hover:bg-[#2E2923] active:scale-95 transition"
                   >
                     {d}
                   </button>
@@ -826,10 +877,10 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                     setNumpadMode('disc');
                     setNumpadBuffer('');
                   }}
-                  className={`h-11 rounded-xl border text-xs font-semibold transition ${
+                  className={`h-11 rounded-xl text-xs font-bold transition ${
                     numpadMode === 'disc'
-                      ? 'border-[#3D6B35] bg-[#3D6B35]/15 text-[#3D6B35] dark:border-[#74A86B] dark:bg-[#74A86B]/20 dark:text-[#74A86B]'
-                      : 'border-[#E2E0D9] bg-[#FFFFFF] text-[#525651] dark:border-[#302A24] dark:bg-[#1E1A17] dark:text-[#A99F91]'
+                      ? 'bg-[#C07F38] text-white shadow-sm dark:bg-[#D8A468] dark:text-[#12100E]'
+                      : 'bg-[#FBF2E4] text-[#9A6224] hover:bg-[#F5E4CA] dark:bg-[#2A2116] dark:text-[#E2B47D]'
                   }`}
                 >
                   % Desc
@@ -839,7 +890,7 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                   <button
                     key={d}
                     onClick={() => handleNumpadInput(d)}
-                    className="h-11 rounded-xl border border-[#E2E0D9] bg-[#FFFFFF] font-mono tabular-nums text-base font-semibold text-[#161916] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#1E1A17] dark:text-[#F5EFE4] dark:hover:bg-[#29241F] active:scale-95 transition"
+                    className="h-11 rounded-xl bg-[#F4F3EE] font-mono tabular-nums text-base font-bold text-[#161916] hover:bg-[#E7E4DC] dark:bg-[#221E1A] dark:text-[#F5EFE4] dark:hover:bg-[#2E2923] active:scale-95 transition"
                   >
                     {d}
                   </button>
@@ -849,10 +900,10 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                     setNumpadMode('price');
                     setNumpadBuffer('');
                   }}
-                  className={`h-11 rounded-xl border text-xs font-semibold transition ${
+                  className={`h-11 rounded-xl text-xs font-bold transition ${
                     numpadMode === 'price'
-                      ? 'border-[#3D6B35] bg-[#3D6B35]/15 text-[#3D6B35] dark:border-[#74A86B] dark:bg-[#74A86B]/20 dark:text-[#74A86B]'
-                      : 'border-[#E2E0D9] bg-[#FFFFFF] text-[#525651] dark:border-[#302A24] dark:bg-[#1E1A17] dark:text-[#A99F91]'
+                      ? 'bg-[#161916] text-white shadow-sm dark:bg-[#F5EFE4] dark:text-[#12100E]'
+                      : 'bg-[#ECEAE3] text-[#454944] hover:bg-[#DFDCD3] dark:bg-[#282420] dark:text-[#C4B9AA]'
                   }`}
                 >
                   Precio
@@ -860,25 +911,25 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
 
                 <button
                   onClick={() => handleNumpadInput('clear')}
-                  className="h-11 rounded-xl border border-[#E2E0D9] bg-[#FFFFFF] text-xs font-semibold text-[#5A5E59] hover:bg-[#E8E6E0] hover:text-[#161916] dark:border-[#302A24] dark:bg-[#1E1A17] dark:text-[#A99F91] dark:hover:bg-[#29241F] dark:hover:text-[#F5EFE4] transition"
+                  className="h-11 rounded-xl bg-[#FAF0EE] text-xs font-bold text-rose-700 hover:bg-rose-100 dark:bg-[#2A1B1A] dark:text-rose-300 transition"
                 >
                   C
                 </button>
                 <button
                   onClick={() => handleNumpadInput('0')}
-                  className="h-11 rounded-xl border border-[#E2E0D9] bg-[#FFFFFF] font-mono tabular-nums text-base font-semibold text-[#161916] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#1E1A17] dark:text-[#F5EFE4] dark:hover:bg-[#29241F] transition"
+                  className="h-11 rounded-xl bg-[#F4F3EE] font-mono tabular-nums text-base font-bold text-[#161916] hover:bg-[#E7E4DC] dark:bg-[#221E1A] dark:text-[#F5EFE4] dark:hover:bg-[#2E2923] transition"
                 >
                   0
                 </button>
                 <button
                   onClick={() => handleNumpadInput('.')}
-                  className="h-11 rounded-xl border border-[#E2E0D9] bg-[#FFFFFF] font-mono tabular-nums text-base font-semibold text-[#161916] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#1E1A17] dark:text-[#F5EFE4] dark:hover:bg-[#29241F] transition"
+                  className="h-11 rounded-xl bg-[#F4F3EE] font-mono tabular-nums text-base font-bold text-[#161916] hover:bg-[#E7E4DC] dark:bg-[#221E1A] dark:text-[#F5EFE4] dark:hover:bg-[#2E2923] transition"
                 >
                   .
                 </button>
                 <button
                   onClick={() => handleNumpadInput('backspace')}
-                  className="h-11 flex items-center justify-center rounded-xl border border-[#E2E0D9] bg-[#FFFFFF] text-[#525651] hover:bg-[#E8E6E0] hover:text-[#161916] dark:border-[#302A24] dark:bg-[#1E1A17] dark:text-[#A99F91] dark:hover:bg-[#29241F] dark:hover:text-[#F5EFE4] transition"
+                  className="h-11 flex items-center justify-center rounded-xl bg-[#ECEAE3] text-[#525651] hover:bg-[#DFDCD3] hover:text-[#161916] dark:bg-[#282420] dark:text-[#A99F91] dark:hover:bg-[#352F2A] transition"
                   aria-label="Borrar"
                 >
                   <Delete className="w-4 h-4" />
@@ -889,30 +940,113 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                 <button
                   disabled={posCart.length === 0}
                   onClick={handleSendPosToKitchen}
-                  className="min-h-[48px] rounded-xl border border-[#E2E0D9] bg-[#FFFFFF] text-xs font-bold text-[#161916] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#1B1815] dark:text-[#F5EFE4] dark:hover:bg-[#29241F] disabled:opacity-40 transition"
+                  className="min-h-[48px] rounded-xl border border-[#DFDCD3] bg-[#F7F6F2] text-xs font-bold text-[#161916] hover:bg-[#EAE8E0] dark:border-[#302A24] dark:bg-[#221E1A] dark:text-[#F5EFE4] dark:hover:bg-[#2E2923] disabled:opacity-40 transition"
                 >
                   {loadedOrderId ? 'Guardar Cambios' : 'Enviar a Cocina'}
                 </button>
                 <button
                   disabled={posCart.length === 0}
                   onClick={openPaymentScreen}
-                  className="min-h-[48px] rounded-xl bg-[#3D6B35] text-sm font-bold text-white hover:bg-[#2F5528] dark:bg-[#74A86B] dark:text-[#12100E] dark:hover:bg-[#84B87B] disabled:opacity-40 transition"
+                  className="min-h-[48px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-gradient-to-r from-[#3D6B35] to-[#275122] text-sm font-bold text-white shadow-[0_6px_18px_rgba(61,107,53,0.34)] hover:brightness-105 dark:from-[#74A86B] dark:to-[#5C9154] dark:text-[#12100E] disabled:opacity-40 disabled:shadow-none transition"
                 >
+                  <CheckCircle2 className="w-4 h-4" />
                   Cobrar
                 </button>
               </div>
             </div>
           </section>
 
-          {/* Right Pane: Single Unified POS Workspace (Pedidos por Cobrar | Carta POS) */}
-          <section className="flex-1 flex flex-col p-4 overflow-y-auto space-y-4">
+          {/* Right Pane: Live KPI Pulse + Color-Coded POS Workspace */}
+          <section
+            className={`${
+              mobilePosPanel === 'ticket' ? 'hidden' : 'flex'
+            } lg:flex flex-1 flex-col p-3.5 sm:p-5 overflow-y-auto space-y-4`}
+          >
+            {/* Vibrant Live KPI Pulse Strip */}
+            <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+              <div className="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#23411F] via-[#2F5729] to-[#1D351A] px-4 py-3.5 text-[#FAF5EC] shadow-[0_8px_20px_rgba(35,65,31,0.18)]">
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold text-[#C9DEC4]">Ventas cobradas</p>
+                  <p className="mt-0.5 font-mono tabular-nums text-xl font-extrabold leading-tight">
+                    S/ {metrics.totalSales.toFixed(2)}
+                  </p>
+                </div>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-white/14 text-[#E4B87E]">
+                  <BarChart3 className="w-5 h-5" />
+                </div>
+              </div>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setPosRightMode('cola');
+                  setPosQueueFilter('por_cobrar');
+                }}
+                className={`flex items-center justify-between gap-3 rounded-2xl px-4 py-3.5 text-left transition ${
+                  readyToChargeOrders.length > 0
+                    ? 'bg-gradient-to-br from-[#0EA5E9] to-[#0284C7] text-white shadow-[0_8px_20px_rgba(14,165,233,0.24)]'
+                    : 'bg-white shadow-[0_2px_12px_rgba(22,25,22,0.05)] text-[#161916] dark:bg-[#1B1815] dark:text-[#F5EFE4]'
+                }`}
+              >
+                <div className="min-w-0">
+                  <p
+                    className={`text-[11px] font-semibold ${
+                      readyToChargeOrders.length > 0 ? 'text-sky-100' : 'text-[#5A5E59] dark:text-[#A99F91]'
+                    }`}
+                  >
+                    Por cobrar ahora
+                  </p>
+                  <p className="mt-0.5 font-mono tabular-nums text-xl font-extrabold leading-tight">
+                    {readyToChargeOrders.length}{' '}
+                    <span className="text-xs font-semibold opacity-85">
+                      {readyToChargeOrders.length === 1 ? 'pedido' : 'pedidos'}
+                    </span>
+                  </p>
+                </div>
+                <div
+                  className={`flex h-10 w-10 shrink-0 items-center justify-center rounded-xl ${
+                    readyToChargeOrders.length > 0
+                      ? 'bg-white/20 text-white'
+                      : 'bg-sky-500/12 text-sky-600 dark:text-sky-400'
+                  }`}
+                >
+                  <Receipt className="w-5 h-5" />
+                </div>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setPosRightMode('cola');
+                  setMobilePosPanel('cola');
+                  setPosQueueFilter('abiertas');
+                }}
+                className="flex items-center justify-between gap-3 rounded-2xl bg-gradient-to-br from-[#FFF7EA] to-[#FAECD6] px-4 py-3.5 text-left shadow-[0_2px_12px_rgba(192,127,56,0.12)] hover:shadow-[0_6px_18px_rgba(192,127,56,0.2)] dark:from-[#261E14] dark:to-[#1E1812] dark:border dark:border-[#3D3122] transition"
+              >
+                <div className="min-w-0">
+                  <p className="text-[11px] font-semibold text-[#9B6323] dark:text-[#E2B47D]">
+                    Mesas abiertas
+                  </p>
+                  <p className="mt-0.5 font-mono tabular-nums text-xl font-extrabold leading-tight text-[#161916] dark:text-[#F5EFE4]">
+                    {openMesaOrders.length}{' '}
+                    <span className="text-xs font-semibold text-[#7A552A] dark:text-[#C5A47D]">
+                      sin cuenta
+                    </span>
+                  </p>
+                </div>
+                <div className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[#C07F38]/16 text-[#A66A29] dark:bg-[#D8A468]/18 dark:text-[#E2B47D]">
+                  <Store className="w-5 h-5" />
+                </div>
+              </button>
+            </div>
+
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="inline-flex rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] p-1 dark:border-[#302A24] dark:bg-[#141210]">
+              <div className="hidden lg:inline-flex rounded-2xl bg-white p-1 shadow-[0_2px_10px_rgba(22,25,22,0.05)] dark:bg-[#181512]">
                 <button
                   onClick={() => setPosRightMode('cola')}
-                  className={`min-h-[38px] inline-flex items-center gap-2 rounded-lg px-4 text-xs font-bold transition whitespace-nowrap ${
+                  className={`min-h-[38px] inline-flex items-center gap-2 rounded-xl px-4 text-xs font-bold transition whitespace-nowrap ${
                     posRightMode === 'cola'
-                      ? 'bg-[#3D6B35] text-white dark:bg-[#74A86B] dark:text-[#12100E]'
+                      ? 'bg-gradient-to-r from-[#3D6B35] to-[#275122] text-white shadow-sm dark:from-[#74A86B] dark:to-[#5C9154] dark:text-[#12100E]'
                       : 'text-[#525651] hover:text-[#161916] dark:text-[#A99F91] dark:hover:text-[#F5EFE4]'
                   }`}
                 >
@@ -921,9 +1055,9 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                 </button>
                 <button
                   onClick={() => setPosRightMode('carta')}
-                  className={`min-h-[38px] inline-flex items-center gap-2 rounded-lg px-4 text-xs font-bold transition whitespace-nowrap ${
+                  className={`min-h-[38px] inline-flex items-center gap-2 rounded-xl px-4 text-xs font-bold transition whitespace-nowrap ${
                     posRightMode === 'carta'
-                      ? 'bg-[#3D6B35] text-white dark:bg-[#74A86B] dark:text-[#12100E]'
+                      ? 'bg-gradient-to-r from-[#3D6B35] to-[#275122] text-white shadow-sm dark:from-[#74A86B] dark:to-[#5C9154] dark:text-[#12100E]'
                       : 'text-[#525651] hover:text-[#161916] dark:text-[#A99F91] dark:hover:text-[#F5EFE4]'
                   }`}
                 >
@@ -996,39 +1130,45 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                   </button>
                 </div>
               ) : (
-                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3.5">
+                <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-4">
                   {filteredQueueOrders.map((ord) => {
                     const isActive = loadedOrderId === ord.id;
                     const isDelivery = ord.type === 'delivery';
                     const isMesa = ord.type === 'mesa';
                     const isBillRequested = isMesa && ord.tableNumber ? billRequestedTables.has(ord.tableNumber) : false;
 
+                    const accentBorder = isActive
+                      ? 'border-l-[#3D6B35] ring-2 ring-[#3D6B35]/35 bg-[#F2F8F0] dark:border-l-[#74A86B] dark:ring-[#74A86B]/35 dark:bg-[#192318]'
+                      : isBillRequested
+                      ? 'border-l-sky-500 bg-white hover:shadow-[0_10px_28px_rgba(14,165,233,0.16)] dark:bg-[#1B1815]'
+                      : isDelivery
+                      ? 'border-l-[#C07F38] bg-white hover:shadow-[0_10px_28px_rgba(192,127,56,0.16)] dark:bg-[#1B1815]'
+                      : 'border-l-[#3D6B35] bg-white hover:shadow-[0_10px_28px_rgba(61,107,53,0.14)] dark:bg-[#1B1815]';
+
                     return (
-                      <button
+                      <motion.button
                         key={ord.id}
+                        whileHover={{ y: -2 }}
+                        whileTap={{ scale: 0.985 }}
                         onClick={() => handleLoadOrderIntoPos(ord)}
-                        className={`flex flex-col justify-between rounded-2xl border p-4 text-left transition ${
-                          isActive
-                            ? 'border-[#3D6B35] bg-[#3D6B35]/10 ring-2 ring-[#3D6B35]/25 dark:border-[#74A86B] dark:bg-[#74A86B]/12 dark:ring-[#74A86B]/25'
-                            : isBillRequested
-                            ? 'border-sky-600/60 bg-sky-500/8 hover:border-sky-600 dark:border-sky-400/50 dark:bg-sky-500/10'
-                            : 'border-[#E2E0D9] bg-[#FFFFFF] hover:border-[#BFA98A] dark:border-[#302A24] dark:bg-[#1B1815] dark:hover:border-[#4A4138]'
-                        }`}
+                        className={`flex flex-col justify-between rounded-2xl border-l-4 p-4 text-left shadow-[0_4px_18px_rgba(22,25,22,0.06)] dark:shadow-black/25 transition ${accentBorder}`}
                       >
-                        <div className="space-y-2.5 w-full">
+                        <div className="space-y-3 w-full">
                           <div className="flex items-center justify-between gap-2">
                             <div className="flex items-center gap-2">
-                              <span className="font-mono tabular-nums text-xs font-bold">{ord.code}</span>
+                              <span className="font-mono tabular-nums text-xs font-extrabold text-[#161916] dark:text-[#F5EFE4]">
+                                {ord.code}
+                              </span>
                               {isBillRequested && (
-                                <span className="text-[11px] font-bold text-sky-700 dark:text-sky-300">
-                                  · Cuenta pedida
+                                <span className="rounded-md bg-sky-500/14 px-2 py-0.5 text-[10px] font-bold text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">
+                                  Cuenta pedida
                                 </span>
                               )}
                             </div>
                             <span
-                              className={`text-[11px] font-semibold ${
+                              className={`text-[11px] font-bold ${
                                 ord.status === 'entregado' || ord.status === 'listo'
-                                  ? 'text-[#3D6B35] dark:text-[#74A86B]'
+                                  ? 'text-[#3D6B35] dark:text-[#8BC082]'
                                   : 'text-[#C07F38] dark:text-[#D8A468]'
                               }`}
                             >
@@ -1040,49 +1180,67 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                             </span>
                           </div>
 
-                          <div>
-                            <p className="inline-flex items-center gap-1.5 text-sm font-bold">
+                          <div className="flex items-start gap-2.5">
+                            <div
+                              className={`flex h-9 w-9 shrink-0 items-center justify-center rounded-xl ${
+                                isDelivery
+                                  ? 'bg-[#FBF0DF] text-[#B46E22] dark:bg-[#2B2014] dark:text-[#E2B47D]'
+                                  : isBillRequested
+                                  ? 'bg-sky-50 text-sky-600 dark:bg-sky-500/15 dark:text-sky-300'
+                                  : 'bg-[#ECF4EA] text-[#3D6B35] dark:bg-[#1D2B1B] dark:text-[#8BC082]'
+                              }`}
+                            >
                               {isDelivery ? (
-                                <Bike className="w-4 h-4 text-[#C07F38] dark:text-[#D8A468] shrink-0" />
+                                <Bike className="w-4 h-4" />
                               ) : isMesa ? (
-                                <QrCode className="w-4 h-4 text-[#3D6B35] dark:text-[#74A86B] shrink-0" />
+                                <QrCode className="w-4 h-4" />
                               ) : (
-                                <Store className="w-4 h-4 text-[#3D6B35] dark:text-[#74A86B] shrink-0" />
+                                <Store className="w-4 h-4" />
                               )}
-                              <span>{isDelivery ? `Delivery · ${ord.customerName}` : ord.customerName}</span>
-                            </p>
-                            {ord.deliveryInfo ? (
-                              <p className="text-[11px] text-[#5A5E59] dark:text-[#A99F91] truncate mt-0.5">
-                                {ord.deliveryInfo.address} · {ord.deliveryInfo.phone}
+                            </div>
+                            <div className="min-w-0">
+                              <p className="text-sm font-bold text-[#161916] dark:text-[#F5EFE4] truncate">
+                                {isDelivery ? `Delivery · ${ord.customerName}` : ord.customerName}
                               </p>
-                            ) : ord.customerPhone ? (
-                              <p className="text-[11px] text-[#5A5E59] dark:text-[#A99F91] truncate mt-0.5">
-                                Tel. {ord.customerPhone}
-                              </p>
-                            ) : null}
+                              {ord.deliveryInfo ? (
+                                <p className="text-[11px] text-[#5A5E59] dark:text-[#A99F91] truncate mt-0.5">
+                                  {ord.deliveryInfo.address} · {ord.deliveryInfo.phone}
+                                </p>
+                              ) : ord.customerPhone ? (
+                                <p className="text-[11px] text-[#5A5E59] dark:text-[#A99F91] truncate mt-0.5">
+                                  Tel. {ord.customerPhone}
+                                </p>
+                              ) : null}
+                            </div>
                           </div>
 
-                          <p className="text-xs text-[#525651] dark:text-[#C4B9AA] line-clamp-2">
-                            {ord.items.map((i) => `${i.quantity}x ${i.name}`).join(', ')}
+                          <p className="text-xs text-[#525651] dark:text-[#C4B9AA] line-clamp-2 leading-relaxed">
+                            {ord.items.map((i) => `${i.quantity}x ${i.name}`).join(' · ')}
                           </p>
                         </div>
 
-                        <div className="mt-3 pt-2.5 border-t border-[#E2E0D9]/70 dark:border-[#302A24]/70 flex items-center justify-between gap-2 w-full">
+                        <div className="mt-3.5 pt-3 border-t border-black/[0.06] dark:border-[#302A24]/70 flex items-center justify-between gap-2 w-full">
                           <div>
-                            <span className="font-mono tabular-nums text-base font-bold text-[#3D6B35] dark:text-[#74A86B]">
+                            <span className="font-mono tabular-nums text-lg font-extrabold text-[#275122] dark:text-[#8BC082]">
                               S/ {ord.total.toFixed(2)}
                             </span>
                             {ord.paymentMethod !== 'pendiente' && (
-                              <p className="text-[11px] text-[#5A5E59] dark:text-[#A99F91]">
+                              <p className="text-[10px] font-semibold text-[#A66A29] dark:text-[#D8A468]">
                                 Pide {formatPaymentMethod(ord.paymentMethod)}
                               </p>
                             )}
                           </div>
-                          <span className="text-xs font-semibold text-[#525651] dark:text-[#A99F91]">
-                            {isActive ? 'En ticket · Listo para cobrar' : 'Cargar en ticket →'}
+                          <span
+                            className={`rounded-xl px-3 py-1.5 text-[11px] font-bold transition ${
+                              isActive
+                                ? 'bg-[#3D6B35] text-white dark:bg-[#74A86B] dark:text-[#12100E]'
+                                : 'bg-[#F1F0EC] text-[#161916] dark:bg-[#25211D] dark:text-[#F5EFE4]'
+                            }`}
+                          >
+                            {isActive ? 'En ticket ✓' : 'Cobrar →'}
                           </span>
                         </div>
-                      </button>
+                      </motion.button>
                     );
                   })}
                 </div>
@@ -1096,8 +1254,8 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                       onClick={() => setPosCategory(cat)}
                       className={`min-h-[38px] shrink-0 rounded-xl px-3.5 py-1.5 text-xs font-semibold transition whitespace-nowrap ${
                         posCategory === cat
-                          ? 'bg-[#161916] text-[#F1F0EC] dark:bg-[#F5EFE4] dark:text-[#12100E]'
-                          : 'border border-[#E2E0D9] bg-[#FFFFFF] text-[#525651] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#1B1815] dark:text-[#A99F91] dark:hover:bg-[#29241F]'
+                          ? 'bg-gradient-to-r from-[#3D6B35] to-[#275122] text-white shadow-[0_4px_12px_rgba(61,107,53,0.28)] dark:from-[#74A86B] dark:to-[#5C9154] dark:text-[#12100E]'
+                          : 'bg-white text-[#525651] shadow-[0_2px_8px_rgba(22,25,22,0.04)] hover:bg-[#FAF9F6] dark:bg-[#1B1815] dark:text-[#A99F91] dark:hover:bg-[#29241F]'
                       }`}
                     >
                       {cat}
@@ -1105,34 +1263,108 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                   ))}
                 </div>
 
-                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3">
+                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-4 gap-3.5">
                   {posFilteredMenu.map((item) => (
-                    <button
+                    <motion.button
                       key={item.id}
+                      whileHover={{ y: -2 }}
+                      whileTap={{ scale: 0.97 }}
                       onClick={() => addPosProduct(item)}
-                      className="group flex flex-col justify-between overflow-hidden rounded-2xl border border-[#E2E0D9] bg-[#FFFFFF] text-left hover:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#1B1815] dark:hover:border-[#74A86B] active:scale-[0.98] transition"
+                      className="group flex flex-col justify-between overflow-hidden rounded-2xl bg-white shadow-[0_4px_16px_rgba(22,25,22,0.06)] hover:shadow-[0_10px_26px_rgba(61,107,53,0.16)] text-left dark:border dark:border-[#302A24] dark:bg-[#1B1815] dark:hover:border-[#74A86B] transition"
                     >
-                      <div className="relative h-24 w-full bg-[#E8E6E0] dark:bg-[#231F1B] overflow-hidden">
+                      <div className="relative h-28 w-full bg-[#E8E6E0] dark:bg-[#231F1B] overflow-hidden">
                         <FoodImage
                           src={item.image}
                           alt={item.name}
                           category={item.category}
-                          className="h-full w-full object-cover group-hover:scale-105 transition-transform duration-300"
+                          className="h-full w-full object-cover group-hover:scale-108 transition-transform duration-300"
                         />
-                        <span className="absolute bottom-1.5 right-1.5 rounded-lg bg-[#161916]/85 px-2 py-0.5 font-mono tabular-nums text-xs font-bold text-[#F1F0EC] backdrop-blur-sm dark:bg-[#12100E]/90 dark:text-[#74A86B]">
+                        <div className="pointer-events-none absolute inset-x-0 bottom-0 h-12 bg-gradient-to-t from-black/55 to-transparent" />
+                        <span className="absolute bottom-2 right-2 rounded-lg bg-white/95 px-2.5 py-0.5 font-mono tabular-nums text-xs font-extrabold text-[#1D3E19] shadow-sm backdrop-blur-sm dark:bg-[#12100E]/92 dark:text-[#8BC082]">
                           S/ {item.price}
                         </span>
                       </div>
-                      <div className="p-2.5">
-                        <p className="text-xs font-semibold line-clamp-2 leading-snug">{item.name}</p>
-                        <p className="mt-1 text-[11px] text-[#5A5E59] dark:text-[#A99F91] truncate">{item.category}</p>
+                      <div className="p-3 flex items-end justify-between gap-2 w-full">
+                        <div className="min-w-0">
+                          <p className="text-[10px] font-bold uppercase tracking-wide text-[#3D6B35] dark:text-[#8BC082] truncate">
+                            {item.category}
+                          </p>
+                          <p className="mt-0.5 text-xs font-bold text-[#161916] dark:text-[#F5EFE4] line-clamp-2 leading-snug">
+                            {item.name}
+                          </p>
+                        </div>
+                        <span className="flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#161916] text-white group-hover:bg-[#3D6B35] dark:bg-[#2A2520] dark:text-[#F5EFE4] dark:group-hover:bg-[#74A86B] dark:group-hover:text-[#12100E] transition">
+                          <Plus className="w-3.5 h-3.5" />
+                        </span>
                       </div>
-                    </button>
+                    </motion.button>
                   ))}
                 </div>
               </>
             )}
           </section>
+
+          {/* Mobile & Tablet Sticky Bottom POS Switcher Bar */}
+          <div className="lg:hidden fixed inset-x-0 bottom-0 z-30 border-t border-black/[0.08] bg-[#FAF9F6]/95 dark:border-[#302A24] dark:bg-[#181512]/95 backdrop-blur-md px-3 py-2">
+            <div className="mx-auto max-w-xl grid grid-cols-3 gap-2">
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePosPanel('cola');
+                  setPosRightMode('cola');
+                }}
+                className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl text-[11px] font-bold transition ${
+                  mobilePosPanel === 'cola'
+                    ? 'bg-gradient-to-r from-[#0EA5E9] to-[#0284C7] text-white shadow-sm'
+                    : 'bg-[#ECEAE3] text-[#525651] dark:bg-[#24201B] dark:text-[#A99F91]'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1">
+                  <Receipt className="w-3.5 h-3.5" />
+                  Por cobrar
+                </span>
+                <span className="font-mono text-[10px] opacity-90">
+                  {readyToChargeOrders.length} {readyToChargeOrders.length === 1 ? 'pedido' : 'pedidos'}
+                </span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => {
+                  setMobilePosPanel('carta');
+                  setPosRightMode('carta');
+                }}
+                className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl text-[11px] font-bold transition ${
+                  mobilePosPanel === 'carta'
+                    ? 'bg-gradient-to-r from-[#3D6B35] to-[#275122] text-white shadow-sm dark:from-[#74A86B] dark:to-[#5C9154] dark:text-[#12100E]'
+                    : 'bg-[#ECEAE3] text-[#525651] dark:bg-[#24201B] dark:text-[#A99F91]'
+                }`}
+              >
+                <span className="inline-flex items-center gap-1">
+                  <UtensilsCrossed className="w-3.5 h-3.5" />
+                  Carta POS
+                </span>
+                <span className="text-[10px] opacity-85">Agregar ítems</span>
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setMobilePosPanel('ticket')}
+                className={`min-h-[48px] flex flex-col items-center justify-center rounded-xl text-[11px] font-bold transition ${
+                  mobilePosPanel === 'ticket'
+                    ? 'bg-[#1C3319] text-[#FAF5EC] shadow-sm dark:bg-[#F5EFE4] dark:text-[#12100E]'
+                    : posCart.length > 0
+                    ? 'bg-[#ECF4EA] text-[#275122] dark:bg-[#1E2B1C] dark:text-[#8BC082]'
+                    : 'bg-[#ECEAE3] text-[#525651] dark:bg-[#24201B] dark:text-[#A99F91]'
+                }`}
+              >
+                <span>Ticket ({posCart.reduce((s, c) => s + c.quantity, 0)})</span>
+                <span className="font-mono text-[10px] font-extrabold">
+                  S/ {posTotal.toFixed(2)}
+                </span>
+              </button>
+            </div>
+          </div>
         </div>
       )}
 

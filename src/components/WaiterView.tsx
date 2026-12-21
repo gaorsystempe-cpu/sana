@@ -102,16 +102,16 @@ export const WaiterView: React.FC<WaiterViewProps> = ({ onExitToPortal }) => {
   return (
     <div className="min-h-screen bg-[#F1F0EC] text-[#161916] dark:bg-[#12100E] dark:text-[#F5EFE4] transition-colors duration-200">
       <header className="sticky top-0 z-30 h-14 border-b border-[#E2E0D9] bg-[#F1F0EC]/90 dark:border-[#302A24] dark:bg-[#12100E]/90 backdrop-blur-md">
-        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
-          <div className="flex items-center gap-3">
+        <div className="mx-auto flex h-full max-w-7xl items-center justify-between gap-2 sm:gap-4 px-3 sm:px-6">
+          <div className="flex items-center gap-2 sm:gap-3 min-w-0">
             <button
               onClick={onExitToPortal}
-              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#525651] hover:bg-[#E8E6E0] dark:text-[#A99F91] dark:hover:bg-[#1E1A17]"
+              className="min-h-[40px] min-w-[40px] flex items-center justify-center rounded-xl text-[#525651] hover:bg-[#E8E6E0] dark:text-[#A99F91] dark:hover:bg-[#1E1A17] shrink-0"
               aria-label="Volver al portal"
             >
               <ArrowLeft className="w-5 h-5" />
             </button>
-            <span className="font-display text-lg font-bold whitespace-nowrap">
+            <span className="font-display text-base sm:text-lg font-bold whitespace-nowrap truncate">
               Salón · Meseros
             </span>
           </div>
@@ -142,7 +142,7 @@ export const WaiterView: React.FC<WaiterViewProps> = ({ onExitToPortal }) => {
               <ChefHat className="w-4 h-4" />
               Platos listos en cocina para entregar ({readyOrders.length})
             </div>
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-3">
               {readyOrders.map((ord) => (
                 <div
                   key={ord.id}
@@ -189,7 +189,7 @@ export const WaiterView: React.FC<WaiterViewProps> = ({ onExitToPortal }) => {
           </p>
         </div>
 
-        <div className="grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-5 gap-4">
+        <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-5 gap-3 sm:gap-4">
           {filteredTables.map((table) => {
             const ord = getTableOrder(table);
             const isCalling = table.status === 'llamando';
@@ -214,7 +214,14 @@ export const WaiterView: React.FC<WaiterViewProps> = ({ onExitToPortal }) => {
               statusColor = 'text-[#3D6B35] dark:text-[#74A86B]';
             } else if (table.status === 'ocupada' || ord) {
               borderStyle = 'border-[#BFA98A] bg-[#F7F6F2] dark:border-[#4A4138] dark:bg-[#231F1B]';
-              statusText = ord ? `En curso (${ord.status})` : 'Ocupada';
+              statusText =
+                ord?.status === 'entregado'
+                  ? 'En mesa'
+                  : ord?.status === 'listo'
+                  ? 'Listo para llevar'
+                  : ord
+                  ? 'Recibido en cocina'
+                  : 'Ocupada';
               statusColor = 'text-[#161916] dark:text-[#F5EFE4]';
             }
 
@@ -398,7 +405,7 @@ export const WaiterView: React.FC<WaiterViewProps> = ({ onExitToPortal }) => {
               initial={{ y: 40, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
               exit={{ y: 40, opacity: 0 }}
-              className="w-full max-w-2xl rounded-t-3xl sm:rounded-3xl border border-[#E2E0D9] bg-[#FFFFFF] dark:border-[#302A24] dark:bg-[#1B1815] shadow-2xl max-h-[90vh] flex flex-col"
+              className="w-full max-w-2xl rounded-t-3xl sm:rounded-3xl border border-[#E2E0D9] bg-[#FFFFFF] dark:border-[#302A24] dark:bg-[#1B1815] shadow-2xl max-h-[92dvh] flex flex-col"
             >
               <div className="flex items-center justify-between border-b border-[#E2E0D9] dark:border-[#302A24] px-5 py-4">
                 <div>

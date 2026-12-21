@@ -222,11 +222,11 @@ export const KitchenView: React.FC<KitchenViewProps> = ({ onExitToPortal }) => {
       </AnimatePresence>
 
       <main className="mx-auto max-w-7xl px-4 sm:px-6 py-6 space-y-6">
-        {/* Exactly 2 simple stages */}
-        <div className="flex items-center gap-2 flex-wrap">
+        {/* Exactly 2 simple stages — full-width thumb-friendly on mobile & tablet */}
+        <div className="grid grid-cols-2 sm:inline-flex items-center gap-2 sm:gap-2.5 w-full sm:w-auto">
           <button
             onClick={() => setTab('recibido')}
-            className={`min-h-[44px] rounded-xl px-5 py-2 text-sm font-bold transition whitespace-nowrap ${
+            className={`min-h-[48px] rounded-xl px-4 sm:px-5 py-2 text-xs sm:text-sm font-bold transition whitespace-nowrap ${
               tab === 'recibido'
                 ? 'bg-[#C07F38] text-white shadow-sm dark:bg-[#D8A468] dark:text-[#12100E]'
                 : 'border border-[#E2E0D9] bg-[#FFFFFF] text-[#525651] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#1B1815] dark:text-[#A99F91]'
@@ -236,7 +236,7 @@ export const KitchenView: React.FC<KitchenViewProps> = ({ onExitToPortal }) => {
           </button>
           <button
             onClick={() => setTab('listo')}
-            className={`min-h-[44px] rounded-xl px-5 py-2 text-sm font-bold transition whitespace-nowrap ${
+            className={`min-h-[48px] rounded-xl px-4 sm:px-5 py-2 text-xs sm:text-sm font-bold transition whitespace-nowrap ${
               tab === 'listo'
                 ? 'bg-[#3D6B35] text-white shadow-sm dark:bg-[#74A86B] dark:text-[#12100E]'
                 : 'border border-[#E2E0D9] bg-[#FFFFFF] text-[#525651] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#1B1815] dark:text-[#A99F91]'
@@ -257,7 +257,7 @@ export const KitchenView: React.FC<KitchenViewProps> = ({ onExitToPortal }) => {
             </p>
           </div>
         ) : (
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4 items-start">
+          <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-4 items-start">
             {visibleOrders.map((order) => {
               const elapsed = formatElapsed(order.createdAt);
               const isLate = elapsed.mins >= 10 && tab === 'recibido';
@@ -344,7 +344,7 @@ export const KitchenView: React.FC<KitchenViewProps> = ({ onExitToPortal }) => {
                     {tab === 'recibido' ? (
                       <button
                         onClick={() => updateOrder(order.id, { status: 'listo' })}
-                        className="w-full min-h-[46px] flex items-center justify-center gap-2 rounded-xl bg-[#3D6B35] text-sm font-bold text-white hover:bg-[#2F5528] dark:bg-[#74A86B] dark:text-[#12100E] transition"
+                        className="w-full min-h-[50px] flex items-center justify-center gap-2 rounded-xl bg-[#3D6B35] text-sm font-bold text-white hover:bg-[#2F5528] dark:bg-[#74A86B] dark:text-[#12100E] transition"
                       >
                         <CheckCircle2 className="w-4 h-4" />
                         {order.type === 'delivery'
@@ -354,7 +354,7 @@ export const KitchenView: React.FC<KitchenViewProps> = ({ onExitToPortal }) => {
                     ) : (
                       <button
                         onClick={() => updateOrder(order.id, { status: 'entregado' })}
-                        className="w-full min-h-[44px] rounded-xl border border-[#3D6B35]/40 bg-[#3D6B35]/12 text-xs font-bold text-[#3D6B35] hover:bg-[#3D6B35] hover:text-white dark:border-[#74A86B]/40 dark:bg-[#74A86B]/15 dark:text-[#8BC082] dark:hover:bg-[#74A86B] dark:hover:text-[#12100E] transition"
+                        className="w-full min-h-[48px] rounded-xl border border-[#3D6B35]/40 bg-[#3D6B35]/12 text-xs sm:text-sm font-bold text-[#3D6B35] hover:bg-[#3D6B35] hover:text-white dark:border-[#74A86B]/40 dark:bg-[#74A86B]/15 dark:text-[#8BC082] dark:hover:bg-[#74A86B] dark:hover:text-[#12100E] transition"
                       >
                         {order.type === 'delivery' ? 'Despachado ✓' : 'Entregado en mesa ✓'}
                       </button>
