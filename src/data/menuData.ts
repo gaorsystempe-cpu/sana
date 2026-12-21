@@ -1,4 +1,12 @@
-import { AppStoreState, MenuExtraOption, MenuItem, StaffUser, TableInfo } from '../types';
+import { AppStoreState, BusinessSettings, MenuExtraOption, MenuItem, StaffUser, TableInfo } from '../types';
+
+export const DEFAULT_BUSINESS_SETTINGS: BusinessSettings = {
+  businessName: 'Sana Café & Brunch',
+  whatsappPhone: '987654321',
+  yapeNumber: '987654321',
+  plinNumber: '987654321',
+  accountHolder: 'Sana Café & Brunch',
+};
 
 export const MILK_EXTRAS: MenuExtraOption[] = [
   { id: 'leche-coco', label: '+ Leche de Coco', price: 2 },
@@ -671,7 +679,7 @@ export const INITIAL_STORE: AppStoreState = {
       deliveryInfo: {
         customerName: 'Lucía Mendoza',
         phone: '987654321',
-        address: 'Av. Conquistadores 450, Dpto 302, San Isidro',
+        address: 'Av. Principal 450, Dpto 302',
         reference: 'Frente al parque',
       },
       items: [
@@ -741,5 +749,6 @@ export const INITIAL_STORE: AppStoreState = {
       updatedAt: now - 1000 * 60 * 30,
     },
   ],
+  settings: DEFAULT_BUSINESS_SETTINGS,
   updatedAt: now,
 };

@@ -3,8 +3,8 @@ import fs from 'fs';
 import http from 'http';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { INITIAL_STORE } from './src/data/menuData.ts';
-import type { AppStoreState, Order, OrderStatus, PaymentMethod, TableStatus } from './src/types.ts';
+import { DEFAULT_BUSINESS_SETTINGS, INITIAL_STORE } from './src/data/menuData.ts';
+import type { AppStoreState, BusinessSettings, Order, OrderStatus, PaymentMethod, TableStatus } from './src/types.ts';
 
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
@@ -20,6 +20,10 @@ function ensureTableQrCodes(data: AppStoreState): AppStoreState {
   const seedCodes = new Map(INITIAL_STORE.tables.map((t) => [t.number, t.qrCode]));
   return {
     ...data,
+    settings: {
+      ...DEFAULT_BUSINESS_SETTINGS,
+      ...(data.settings || {}),
+    },
     tables: data.tables.map((t) => ({
       ...t,
       qrCode: t.qrCode || seedCodes.get(t.number) || generateQrCode(),
@@ -340,6 +344,20 @@ async function startServer() {
     store.staff[idx] = { ...store.staff[idx], ...req.body };
     saveAndBroadcast();
     res.json(store.staff[idx]);
+  });
+
+  app.patch('/api/settings', (req, res) => {
+    const patch = req.body as Partial<BusinessSettings>;
+    const current = store.settings || DEFAULT_BUSINESS_SETTINGS;
+    store.settings = {
+      businessName: typeof patch.businessName === 'string' && patch.businessName.trim() ? patch.businessName.trim() : current.businessName,
+      whatsappPhone: typeof patch.whatsappPhone === 'string' ? patch.whatsappPhone.replace(/\D/g, '') : current.whatsappPhone,
+      yapeNumber: typeof patch.yapeNumber === 'string' ? patch.yapeNumber.replace(/\D/g, '') : current.yapeNumber,
+      plinNumber: typeof patch.plinNumber === 'string' ? patch.plinNumber.replace(/\D/g, '') : current.plinNumber,
+      accountHolder: typeof patch.accountHolder === 'string' && patch.accountHolder.trim() ? patch.accountHolder.trim() : current.accountHolder,
+    };
+    saveAndBroadcast();
+    res.json(store.settings);
   });
 
   app.post('/api/reset-demo', (_req, res) => {

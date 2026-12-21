@@ -91,10 +91,19 @@ export interface TableInfo {
   lastActivityAt?: number;
 }
 
+export interface BusinessSettings {
+  businessName: string;
+  whatsappPhone: string;
+  yapeNumber: string;
+  plinNumber: string;
+  accountHolder: string;
+}
+
 export interface AppStoreState {
   menu: MenuItem[];
   tables: TableInfo[];
   orders: Order[];
   staff: StaffUser[];
+  settings?: BusinessSettings;
   updatedAt: number;
 }

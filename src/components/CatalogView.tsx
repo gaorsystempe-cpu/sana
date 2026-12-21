@@ -4,22 +4,26 @@ import {
   ArrowLeft,
   BellRing,
   Bike,
+  Check,
   CheckCircle2,
   ChevronRight,
   Clock,
+  Copy,
   MapPin,
+  MessageCircle,
   Minus,
   Plus,
   QrCode,
   Receipt,
   Search,
   ShoppingBag,
+  Smartphone,
   Sparkles,
   Store,
   Trash2,
   X,
 } from 'lucide-react';
-import { MILK_EXTRAS } from '../data/menuData';
+import { DEFAULT_BUSINESS_SETTINGS, MILK_EXTRAS } from '../data/menuData';
 import { useStore } from '../context/StoreContext';
 import type { CartItem, MenuExtraOption, MenuItem, Order, PaymentMethod } from '../types';
 import { FoodImage } from './FoodImage';
@@ -64,7 +68,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
   const [cart, setCart] = useState<CartItem[]>([]);
   const [activeItem, setActiveItem] = useState<MenuItem | null>(null);
   const [showCartSheet, setShowCartSheet] = useState(false);
-  const [checkoutStep, setCheckoutStep] = useState<'cart' | 'details'>('cart');
+  const [checkoutStep, setCheckoutStep] = useState<'cart' | 'details' | 'review'>('cart');
   const [showOrderStatusSheet, setShowOrderStatusSheet] = useState(false);
   const [lastPlacedOrderId, setLastPlacedOrderId] = useState<string | null>(null);
   const [toastMsg, setToastMsg] = useState<string | null>(null);
@@ -106,11 +110,86 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   const [customerName, setCustomerName] = useState(verifiedMesaSession?.customerName || '');
   const [phone, setPhone] = useState(verifiedMesaSession?.customerPhone || '');
-  const [district, setDistrict] = useState('Miraflores');
+  const [district, setDistrict] = useState('');
   const [address, setAddress] = useState('');
   const [reference, setReference] = useState('');
   const [deliveryPayment, setDeliveryPayment] = useState<PaymentMethod>('yape_plin');
+  const [deliveryWallet, setDeliveryWallet] = useState<'yape' | 'plin'>('yape');
+  const [copiedPaymentNumber, setCopiedPaymentNumber] = useState(false);
+  const [lastDeliveryWallet, setLastDeliveryWallet] = useState<'yape' | 'plin'>('yape');
   const [submitting, setSubmitting] = useState(false);
+
+  const businessSettings = state.settings || DEFAULT_BUSINESS_SETTINGS;
+
+  const formatWhatsappPhone = (raw: string) => {
+    const digits = raw.replace(/\D/g, '');
+    if (!digits) return '';
+    return digits.length === 9 ? `51${digits}` : digits;
+  };
+
+  const getWalletDetails = (wallet: 'yape' | 'plin') => ({
+    label: wallet === 'yape' ? 'Yape' : 'Plin',
+    number: wallet === 'yape' ? businessSettings.yapeNumber : businessSettings.plinNumber,
+    holder: businessSettings.accountHolder || businessSettings.businessName,
+  });
+
+  const handleCopyPaymentNumber = async (num: string) => {
+    const clean = num.trim();
+    if (!clean) return;
+    try {
+      await navigator.clipboard.writeText(clean);
+    } catch {
+      // Fallback for older browsers/webviews
+      const input = document.createElement('input');
+      input.value = clean;
+      document.body.appendChild(input);
+      input.select();
+      document.execCommand('copy');
+      document.body.removeChild(input);
+    }
+    setCopiedPaymentNumber(true);
+    showToast('Número copiado para pagar');
+    window.setTimeout(() => setCopiedPaymentNumber(false), 2400);
+  };
+
+  const buildOrderWhatsappUrl = (order: Order, wallet: 'yape' | 'plin') => {
+    const targetPhone = formatWhatsappPhone(businessSettings.whatsappPhone);
+    const itemsLines = order.items.map((item) => {
+      const unit = item.unitPrice + item.extras.reduce((s, e) => s + e.price, 0);
+      const extrasText = item.extras.length > 0 ? ` (${item.extras.map((e) => e.label).join(', ')})` : '';
+      const baseText = item.baseChoice ? ` - ${item.baseChoice}` : '';
+      const notesText = item.notes ? `\n   Nota: ${item.notes}` : '';
+      return `• ${item.quantity}x ${item.name}${baseText}${extrasText} — S/ ${(unit * item.quantity).toFixed(2)}${notesText}`;
+    });
+
+    const walletInfo = getWalletDetails(wallet);
+    const paymentLine =
+      order.paymentMethod === 'efectivo'
+        ? 'Efectivo contra entrega'
+        : `${walletInfo.label} (${walletInfo.number})`;
+
+    const lines = [
+      `Hola *${businessSettings.businessName}*, quiero confirmar mi pedido *Delivery*`,
+      '',
+      `*Pedido:* ${order.code}`,
+      `*Cliente:* ${order.deliveryInfo?.customerName || order.customerName || '-'}`,
+      `*Celular:* ${order.deliveryInfo?.phone || order.customerPhone || '-'}`,
+      `*Dirección:* ${order.deliveryInfo?.address || '-'}`,
+      order.deliveryInfo?.reference ? `*Referencia:* ${order.deliveryInfo.reference}` : null,
+      '',
+      '*Detalle:*',
+      ...itemsLines,
+      '',
+      `*Total a pagar:* S/ ${order.total.toFixed(2)}`,
+      `*Método de pago:* ${paymentLine}`,
+      '',
+      order.paymentMethod === 'efectivo'
+        ? 'Pagaré en efectivo al recibir mi pedido.'
+        : 'En breve envío captura del pago.',
+    ].filter((line): line is string => line !== null);
+
+    return `https://wa.me/${targetPhone}?text=${encodeURIComponent(lines.join('\n'))}`;
+  };
 
   const handleMesaVerified = (session: VerifiedMesaSession) => {
     setVerifiedMesaSession(session);
@@ -262,9 +341,15 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     e?.preventDefault();
     if (cart.length === 0 || submitting) return;
 
-    if (mode === 'delivery' && (!customerName.trim() || !phone.trim() || !address.trim())) {
-      showToast('Completa tu nombre, teléfono y dirección de envío');
-      return;
+    if (mode === 'delivery') {
+      if (!customerName.trim() || phone.replace(/\D/g, '').length < 7 || !address.trim() || !district.trim()) {
+        showToast('Completa tu nombre, celular, calle y distrito');
+        return;
+      }
+      if (checkoutStep !== 'review') {
+        setCheckoutStep('review');
+        return;
+      }
     }
 
     const isMesaOrder = mode === 'mesa' && typeof selectedLocalTable === 'number';
@@ -291,7 +376,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
             ? {
                 customerName: customerName.trim(),
                 phone: phone.trim(),
-                address: `${address.trim()} (${district})`,
+                address: `${address.trim()} — ${district.trim()}`,
                 reference: reference.trim() || undefined,
               }
             : undefined,
@@ -303,12 +388,19 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
         paymentStatus: 'pendiente',
         paymentMethod: mode === 'delivery' ? deliveryPayment : 'pendiente',
       });
+      if (mode === 'delivery') {
+        setLastDeliveryWallet(deliveryWallet);
+      }
       setCart([]);
       setShowCartSheet(false);
       setCheckoutStep('cart');
       setLastPlacedOrderId(created.id);
       setShowOrderStatusSheet(true);
-      showToast(`Pedido ${created.code} confirmado`);
+      showToast(
+        mode === 'delivery'
+          ? `Pedido ${created.code} listo — envíalo por WhatsApp`
+          : `Pedido ${created.code} confirmado`,
+      );
     } finally {
       setSubmitting(false);
     }
@@ -914,12 +1006,12 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
               <div className="flex items-center justify-between border-b border-[#E2E0D9] dark:border-[#302A24] px-5 py-4">
                 <div className="flex items-center gap-2.5">
-                  {checkoutStep === 'details' ? (
+                  {checkoutStep !== 'cart' ? (
                     <button
                       type="button"
-                      onClick={() => setCheckoutStep('cart')}
+                      onClick={() => setCheckoutStep(checkoutStep === 'review' ? 'details' : 'cart')}
                       className="min-h-[36px] min-w-[36px] flex items-center justify-center rounded-xl bg-[#E8E6E0] dark:bg-[#29241F]"
-                      aria-label="Volver al carrito"
+                      aria-label="Volver al paso anterior"
                     >
                       <ArrowLeft className="w-4 h-4" />
                     </button>
@@ -930,15 +1022,21 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     <h3 className="font-display text-lg font-bold">
                       {checkoutStep === 'cart'
                         ? 'Tu Carrito'
+                        : checkoutStep === 'review'
+                        ? 'Revisar Pedido y Pago'
                         : mode === 'delivery'
                         ? 'Datos de Envío'
                         : 'Confirmar Ubicación en Local'}
                     </h3>
                     <p className="text-[11px] text-[#5A5E59] dark:text-[#A99F91]">
-                      {checkoutStep === 'cart'
+                      {mode === 'delivery'
+                        ? checkoutStep === 'cart'
+                          ? `Paso 1 de 3 · ${cartCount} productos seleccionados`
+                          : checkoutStep === 'details'
+                          ? 'Paso 2 de 3 · Tu dirección y método de pago'
+                          : 'Paso 3 de 3 · Revisa tus datos y realiza tu pago'
+                        : checkoutStep === 'cart'
                         ? `Paso 1 de 2 · ${cartCount} productos seleccionados`
-                        : mode === 'delivery'
-                        ? 'Paso 2 de 2 · Dirección y método de pago'
                         : 'Paso 2 de 2 · Indica tu mesa o recoge en barra'}
                     </p>
                   </div>
@@ -1030,6 +1128,171 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     </button>
                   </div>
                 </div>
+              ) : checkoutStep === 'review' && mode === 'delivery' ? (
+                <div className="flex-1 overflow-y-auto p-5 space-y-4">
+                  {/* Verification Banner */}
+                  <div className="rounded-xl border border-[#C07F38]/35 bg-[#C07F38]/10 px-3.5 py-2.5 text-xs text-[#7D4F19] dark:border-[#D8A468]/35 dark:bg-[#D8A468]/12 dark:text-[#F0CFA3]">
+                    <strong>Revisa bien tus datos</strong> antes de confirmar. Al finalizar podrás abrir WhatsApp para enviar tu pedido y la captura del pago.
+                  </div>
+
+                  {/* Customer & Address Summary */}
+                  <div className="rounded-2xl border border-[#E2E0D9] bg-[#F7F6F2] dark:border-[#302A24] dark:bg-[#141210] p-4 space-y-2">
+                    <div className="flex items-center justify-between gap-2">
+                      <p className="text-xs font-bold uppercase tracking-wider text-[#5A5E59] dark:text-[#A99F91]">
+                        Tus datos de entrega
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => setCheckoutStep('details')}
+                        className="text-xs font-semibold text-[#3D6B35] underline underline-offset-2 dark:text-[#8BC082]"
+                      >
+                        Editar
+                      </button>
+                    </div>
+                    <div className="space-y-1 text-sm">
+                      <p className="font-semibold text-[#161916] dark:text-[#F5EFE4]">{customerName}</p>
+                      <p className="text-xs text-[#525651] dark:text-[#A99F91]">Celular: {phone}</p>
+                      <p className="text-xs text-[#161916] dark:text-[#F5EFE4]">
+                        Calle / Dirección: <span className="font-semibold">{address}</span>
+                      </p>
+                      <p className="text-xs text-[#161916] dark:text-[#F5EFE4]">
+                        Distrito: <span className="font-semibold">{district}</span>
+                      </p>
+                      {reference.trim() && (
+                        <p className="text-xs text-[#525651] dark:text-[#A99F91]">
+                          Referencia: {reference}
+                        </p>
+                      )}
+                    </div>
+                  </div>
+
+                  {/* Order Items Summary */}
+                  <div className="rounded-2xl border border-[#E2E0D9] bg-[#FFFFFF] dark:border-[#302A24] dark:bg-[#181512] p-4 space-y-2">
+                    <p className="text-xs font-bold uppercase tracking-wider text-[#5A5E59] dark:text-[#A99F91]">
+                      Resumen del pedido ({cartCount})
+                    </p>
+                    <div className="space-y-1.5">
+                      {cart.map((item) => {
+                        const unit = item.unitPrice + item.extras.reduce((s, e) => s + e.price, 0);
+                        return (
+                          <div key={item.cartId} className="flex justify-between gap-2 text-xs">
+                            <span className="text-[#161916] dark:text-[#F5EFE4]">
+                              {item.quantity}x {item.name}
+                              {item.baseChoice ? ` (${item.baseChoice})` : ''}
+                            </span>
+                            <span className="font-mono font-semibold shrink-0">
+                              S/ {(unit * item.quantity).toFixed(2)}
+                            </span>
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <div className="flex items-center justify-between border-t border-[#E2E0D9] dark:border-[#302A24] pt-2.5 text-sm font-bold">
+                      <span>Total a pagar</span>
+                      <span className="font-mono text-base text-[#3D6B35] dark:text-[#8BC082]">
+                        S/ {cartTotal.toFixed(2)}
+                      </span>
+                    </div>
+                  </div>
+
+                  {/* Payment Instructions Card */}
+                  {deliveryPayment === 'yape_plin' ? (
+                    (() => {
+                      const walletInfo = getWalletDetails(deliveryWallet);
+                      const isYape = deliveryWallet === 'yape';
+                      return (
+                        <div
+                          className={`rounded-2xl border p-4 space-y-3 ${
+                            isYape
+                              ? 'border-purple-500/35 bg-purple-500/[0.07] dark:border-purple-400/30 dark:bg-purple-500/12'
+                              : 'border-cyan-500/35 bg-cyan-500/[0.07] dark:border-cyan-400/30 dark:bg-cyan-500/12'
+                          }`}
+                        >
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2">
+                              <Smartphone
+                                className={`w-4 h-4 ${
+                                  isYape
+                                    ? 'text-purple-700 dark:text-purple-300'
+                                    : 'text-cyan-700 dark:text-cyan-300'
+                                }`}
+                              />
+                              <span className="text-sm font-bold text-[#161916] dark:text-[#F5EFE4]">
+                                Pagar con {walletInfo.label}
+                              </span>
+                            </div>
+                            <span className="text-[11px] font-semibold text-[#525651] dark:text-[#B9B0A2]">
+                              S/ {cartTotal.toFixed(2)}
+                            </span>
+                          </div>
+
+                          <div className="flex items-center justify-between gap-3 rounded-xl bg-white/90 dark:bg-[#141210]/90 border border-black/[0.06] dark:border-white/10 px-3.5 py-2.5">
+                            <div className="min-w-0">
+                              <p className="text-[11px] text-[#5A5E59] dark:text-[#A99F91] truncate">
+                                Titular: {walletInfo.holder}
+                              </p>
+                              <p className="font-mono text-lg font-extrabold tracking-wide text-[#161916] dark:text-[#F5EFE4]">
+                                {walletInfo.number}
+                              </p>
+                            </div>
+                            <button
+                              type="button"
+                              onClick={() => void handleCopyPaymentNumber(walletInfo.number)}
+                              className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3 text-xs font-bold text-white transition active:scale-95 shrink-0 ${
+                                copiedPaymentNumber
+                                  ? 'bg-[#3D6B35] dark:bg-[#74A86B] dark:text-[#12100E]'
+                                  : isYape
+                                  ? 'bg-purple-700 hover:bg-purple-800'
+                                  : 'bg-cyan-700 hover:bg-cyan-800'
+                              }`}
+                            >
+                              {copiedPaymentNumber ? (
+                                <>
+                                  <Check className="w-3.5 h-3.5" />
+                                  Copiado
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3.5 h-3.5" />
+                                  Copiar
+                                </>
+                              )}
+                            </button>
+                          </div>
+
+                          <p className="text-xs leading-relaxed text-[#525651] dark:text-[#CFC5B8]">
+                            Realiza el {walletInfo.label} y al confirmar te llevaremos a nuestro WhatsApp con tu pedido para que envíes la captura del pago.
+                          </p>
+                        </div>
+                      );
+                    })()
+                  ) : (
+                    <div className="rounded-2xl border border-[#3D6B35]/30 bg-[#3D6B35]/[0.08] p-4 text-xs text-[#161916] dark:border-[#74A86B]/30 dark:bg-[#74A86B]/12 dark:text-[#F5EFE4]">
+                      <strong>Pago en efectivo:</strong> pagarás <strong>S/ {cartTotal.toFixed(2)}</strong> al recibir tu pedido en casa.
+                    </div>
+                  )}
+
+                  <div className="border-t border-[#E2E0D9] dark:border-[#302A24] pt-4 space-y-2.5">
+                    <button
+                      type="button"
+                      disabled={submitting}
+                      onClick={() => void handleSubmitOrder()}
+                      className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] py-3 text-sm font-extrabold text-[#0B2214] shadow-sm hover:brightness-95 active:scale-[0.99] transition disabled:opacity-50"
+                    >
+                      <MessageCircle className="w-4 h-4" />
+                      {submitting
+                        ? 'Confirmando pedido...'
+                        : `Confirmar y continuar a WhatsApp · S/ ${cartTotal.toFixed(2)}`}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCheckoutStep('details')}
+                      className="w-full min-h-[40px] rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] text-xs font-semibold text-[#525651] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#141210] dark:text-[#A99F91]"
+                    >
+                      Volver a corregir mis datos
+                    </button>
+                  </div>
+                </div>
               ) : (
                 <form onSubmit={handleSubmitOrder} className="flex-1 overflow-y-auto p-5 space-y-4">
                   <div className="flex items-center justify-between rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] dark:border-[#302A24] dark:bg-[#141210] px-3.5 py-2.5 text-xs">
@@ -1046,71 +1309,117 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                         ¿A dónde enviamos tu pedido?
                       </div>
                       <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#525651] dark:text-[#A99F91] mb-1">
+                            Nombre completo *
+                          </label>
+                          <input
+                            type="text"
+                            required
+                            value={customerName}
+                            onChange={(e) => setCustomerName(e.target.value)}
+                            placeholder="Tu nombre y apellido"
+                            className="w-full h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3.5 text-sm placeholder:text-[#8E8273] focus:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#141210] dark:placeholder:text-[#786F64] dark:focus:border-[#74A86B] focus:outline-none"
+                          />
+                        </div>
+                        <div>
+                          <label className="block text-[11px] font-semibold text-[#525651] dark:text-[#A99F91] mb-1">
+                            Celular / WhatsApp *
+                          </label>
+                          <input
+                            type="tel"
+                            inputMode="tel"
+                            required
+                            value={phone}
+                            onChange={(e) => setPhone(e.target.value)}
+                            placeholder="Ej. 987 654 321"
+                            className="w-full h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3.5 text-sm placeholder:text-[#8E8273] focus:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#141210] dark:placeholder:text-[#786F64] dark:focus:border-[#74A86B] focus:outline-none"
+                          />
+                        </div>
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#525651] dark:text-[#A99F91] mb-1">
+                          Calle / Dirección exacta *
+                        </label>
                         <input
                           type="text"
                           required
-                          value={customerName}
-                          onChange={(e) => setCustomerName(e.target.value)}
-                          placeholder="Nombre completo *"
-                          className="h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3.5 text-sm placeholder:text-[#8E8273] focus:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#141210] dark:placeholder:text-[#786F64] dark:focus:border-[#74A86B] focus:outline-none"
-                        />
-                        <input
-                          type="tel"
-                          required
-                          value={phone}
-                          onChange={(e) => setPhone(e.target.value)}
-                          placeholder="Celular / WhatsApp *"
-                          className="h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3.5 text-sm placeholder:text-[#8E8273] focus:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#141210] dark:placeholder:text-[#786F64] dark:focus:border-[#74A86B] focus:outline-none"
+                          value={address}
+                          onChange={(e) => setAddress(e.target.value)}
+                          placeholder="Ej. Av. / Jr. / Calle y número"
+                          className="w-full h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3.5 text-sm placeholder:text-[#8E8273] focus:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#141210] dark:placeholder:text-[#786F64] dark:focus:border-[#74A86B] focus:outline-none"
                         />
                       </div>
-                      <select
-                        value={district}
-                        onChange={(e) => setDistrict(e.target.value)}
-                        className="w-full h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3.5 text-sm dark:border-[#302A24] dark:bg-[#141210] focus:outline-none"
-                      >
-                        {['Miraflores', 'San Isidro', 'Barranco', 'Surco', 'San Borja', 'Magdalena', 'Jesús María', 'Otro distrito'].map((d) => (
-                          <option key={d} value={d}>
-                            Distrito: {d}
-                          </option>
-                        ))}
-                      </select>
-                      <input
-                        type="text"
-                        required
-                        value={address}
-                        onChange={(e) => setAddress(e.target.value)}
-                        placeholder="Dirección exacta (Calle / Av. / Nro.) *"
-                        className="w-full h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3.5 text-sm placeholder:text-[#8E8273] focus:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#141210] dark:placeholder:text-[#786F64] dark:focus:border-[#74A86B] focus:outline-none"
-                      />
-                      <input
-                        type="text"
-                        value={reference}
-                        onChange={(e) => setReference(e.target.value)}
-                        placeholder="Referencia (Dpto, piso, timbre...)"
-                        className="w-full h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3.5 text-sm placeholder:text-[#8E8273] focus:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#141210] dark:placeholder:text-[#786F64] dark:focus:border-[#74A86B] focus:outline-none"
-                      />
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#525651] dark:text-[#A99F91] mb-1">
+                          Distrito *
+                        </label>
+                        <input
+                          type="text"
+                          required
+                          value={district}
+                          onChange={(e) => setDistrict(e.target.value)}
+                          placeholder="Escribe tu distrito"
+                          className="w-full h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3.5 text-sm placeholder:text-[#8E8273] focus:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#141210] dark:placeholder:text-[#786F64] dark:focus:border-[#74A86B] focus:outline-none"
+                        />
+                      </div>
+                      <div>
+                        <label className="block text-[11px] font-semibold text-[#525651] dark:text-[#A99F91] mb-1">
+                          Referencia (opcional)
+                        </label>
+                        <input
+                          type="text"
+                          value={reference}
+                          onChange={(e) => setReference(e.target.value)}
+                          placeholder="Dpto, piso, timbre, color de casa..."
+                          className="w-full h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3.5 text-sm placeholder:text-[#8E8273] focus:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#141210] dark:placeholder:text-[#786F64] dark:focus:border-[#74A86B] focus:outline-none"
+                        />
+                      </div>
 
                       <div>
-                        <p className="text-xs font-semibold text-[#525651] dark:text-[#A99F91] mb-2">Método de pago</p>
+                        <p className="text-xs font-semibold text-[#525651] dark:text-[#A99F91] mb-2">
+                          ¿Cómo deseas pagar?
+                        </p>
                         <div className="grid grid-cols-3 gap-2">
-                          {[
-                            { id: 'yape_plin' as const, label: 'Yape / Plin' },
-                            { id: 'tarjeta' as const, label: 'Tarjeta' },
-                            { id: 'efectivo' as const, label: 'Efectivo' },
-                          ].map((pm) => (
-                            <button
-                              key={pm.id}
-                              type="button"
-                              onClick={() => setDeliveryPayment(pm.id)}
-                              className={`min-h-[42px] rounded-xl border text-xs font-semibold transition ${
-                                deliveryPayment === pm.id
-                                  ? 'border-[#3D6B35] bg-[#3D6B35]/12 text-[#3D6B35] dark:border-[#74A86B] dark:bg-[#74A86B]/15 dark:text-[#74A86B]'
-                                  : 'border-[#E2E0D9] bg-[#F7F6F2] dark:border-[#302A24] dark:bg-[#141210]'
-                              }`}
-                            >
-                              {pm.label}
-                            </button>
-                          ))}
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeliveryPayment('yape_plin');
+                              setDeliveryWallet('yape');
+                            }}
+                            className={`min-h-[44px] rounded-xl border text-xs font-bold transition ${
+                              deliveryPayment === 'yape_plin' && deliveryWallet === 'yape'
+                                ? 'border-purple-600 bg-purple-600/12 text-purple-700 dark:border-purple-400 dark:bg-purple-500/20 dark:text-purple-200'
+                                : 'border-[#E2E0D9] bg-[#F7F6F2] dark:border-[#302A24] dark:bg-[#141210]'
+                            }`}
+                          >
+                            Yape
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setDeliveryPayment('yape_plin');
+                              setDeliveryWallet('plin');
+                            }}
+                            className={`min-h-[44px] rounded-xl border text-xs font-bold transition ${
+                              deliveryPayment === 'yape_plin' && deliveryWallet === 'plin'
+                                ? 'border-cyan-600 bg-cyan-600/12 text-cyan-700 dark:border-cyan-400 dark:bg-cyan-500/20 dark:text-cyan-200'
+                                : 'border-[#E2E0D9] bg-[#F7F6F2] dark:border-[#302A24] dark:bg-[#141210]'
+                            }`}
+                          >
+                            Plin
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => setDeliveryPayment('efectivo')}
+                            className={`min-h-[44px] rounded-xl border text-xs font-bold transition ${
+                              deliveryPayment === 'efectivo'
+                                ? 'border-[#3D6B35] bg-[#3D6B35]/12 text-[#3D6B35] dark:border-[#74A86B] dark:bg-[#74A86B]/15 dark:text-[#74A86B]'
+                                : 'border-[#E2E0D9] bg-[#F7F6F2] dark:border-[#302A24] dark:bg-[#141210]'
+                            }`}
+                          >
+                            Efectivo
+                          </button>
                         </div>
                       </div>
                     </div>
@@ -1181,12 +1490,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                     <button
                       type="submit"
                       disabled={submitting}
-                      className="w-full min-h-[48px] rounded-xl bg-[#3D6B35] py-3 text-sm font-bold text-white hover:bg-[#2F5528] dark:bg-[#74A86B] dark:text-[#12100E] dark:hover:bg-[#84B87B] active:scale-[0.99] transition disabled:opacity-50"
+                      className="w-full min-h-[48px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#3D6B35] py-3 text-sm font-bold text-white hover:bg-[#2F5528] dark:bg-[#74A86B] dark:text-[#12100E] dark:hover:bg-[#84B87B] active:scale-[0.99] transition disabled:opacity-50"
                     >
                       {submitting
                         ? 'Enviando pedido...'
                         : mode === 'delivery'
-                        ? `Confirmar Delivery · S/ ${cartTotal.toFixed(2)}`
+                        ? (
+                          <>
+                            <span>Revisar pedido y datos de pago</span>
+                            <ChevronRight className="w-4 h-4" />
+                          </>
+                        )
                         : typeof selectedLocalTable === 'number'
                         ? `Enviar a Cocina · Mesa ${String(selectedLocalTable).padStart(2, '0')}`
                         : `Confirmar Pedido en Local · S/ ${cartTotal.toFixed(2)}`}
@@ -1280,6 +1594,81 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   </span>
                 </div>
               </div>
+
+              {trackedOrder.type === 'delivery' && (
+                <div className="mt-5 space-y-3">
+                  {trackedOrder.deliveryInfo && (
+                    <div className="rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] dark:border-[#302A24] dark:bg-[#141210] p-3 text-xs space-y-0.5">
+                      <p className="font-semibold text-[#161916] dark:text-[#F5EFE4]">
+                        Envío a: {trackedOrder.deliveryInfo.address}
+                      </p>
+                      {trackedOrder.deliveryInfo.reference && (
+                        <p className="text-[#5A5E59] dark:text-[#A99F91]">
+                          Ref: {trackedOrder.deliveryInfo.reference}
+                        </p>
+                      )}
+                    </div>
+                  )}
+
+                  {trackedOrder.paymentMethod === 'yape_plin' && (() => {
+                    const walletInfo = getWalletDetails(lastDeliveryWallet);
+                    const isYape = lastDeliveryWallet === 'yape';
+                    return (
+                      <div
+                        className={`rounded-xl border px-3.5 py-2.5 flex items-center justify-between gap-2 ${
+                          isYape
+                            ? 'border-purple-500/30 bg-purple-500/[0.07] dark:border-purple-400/30 dark:bg-purple-500/12'
+                            : 'border-cyan-500/30 bg-cyan-500/[0.07] dark:border-cyan-400/30 dark:bg-cyan-500/12'
+                        }`}
+                      >
+                        <div className="min-w-0">
+                          <p
+                            className={`text-[11px] font-semibold ${
+                              isYape
+                                ? 'text-purple-800 dark:text-purple-200'
+                                : 'text-cyan-800 dark:text-cyan-200'
+                            }`}
+                          >
+                            {walletInfo.label} · {walletInfo.holder}
+                          </p>
+                          <p className="font-mono text-base font-extrabold text-[#161916] dark:text-[#F5EFE4]">
+                            {walletInfo.number}
+                          </p>
+                        </div>
+                        <button
+                          type="button"
+                          onClick={() => void handleCopyPaymentNumber(walletInfo.number)}
+                          className={`min-h-[36px] inline-flex items-center gap-1 rounded-lg px-3 text-xs font-bold text-white transition shrink-0 ${
+                            copiedPaymentNumber
+                              ? 'bg-[#3D6B35] dark:bg-[#74A86B] dark:text-[#12100E]'
+                              : isYape
+                              ? 'bg-purple-700 hover:bg-purple-800'
+                              : 'bg-cyan-700 hover:bg-cyan-800'
+                          }`}
+                        >
+                          {copiedPaymentNumber ? <Check className="w-3.5 h-3.5" /> : <Copy className="w-3.5 h-3.5" />}
+                          {copiedPaymentNumber ? 'Copiado' : 'Copiar'}
+                        </button>
+                      </div>
+                    );
+                  })()}
+
+                  <a
+                    href={buildOrderWhatsappUrl(trackedOrder, lastDeliveryWallet)}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="w-full min-h-[50px] inline-flex items-center justify-center gap-2 rounded-xl bg-[#25D366] px-4 text-sm font-extrabold text-[#0B2214] shadow-md hover:brightness-95 active:scale-[0.99] transition"
+                  >
+                    <MessageCircle className="w-4 h-4" />
+                    Enviar pedido por WhatsApp
+                  </a>
+                  <p className="text-center text-[11px] text-[#5A5E59] dark:text-[#A99F91]">
+                    {trackedOrder.paymentMethod === 'efectivo'
+                      ? 'Se abrirá WhatsApp con tu resumen para confirmar la entrega.'
+                      : 'Envía el mensaje por WhatsApp y adjunta la captura de tu pago.'}
+                  </p>
+                </div>
+              )}
 
               {mode === 'mesa' && activeTableNum && trackedOrder.paymentStatus === 'pendiente' && (
                 <div className="mt-5 space-y-2">

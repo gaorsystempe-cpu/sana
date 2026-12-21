@@ -1,7 +1,8 @@
 import React, { createContext, useCallback, useContext, useEffect, useState } from 'react';
-import { INITIAL_STORE } from '../data/menuData';
+import { DEFAULT_BUSINESS_SETTINGS, INITIAL_STORE } from '../data/menuData';
 import type {
   AppStoreState,
+  BusinessSettings,
   MenuItem,
   Order,
   OrderStatus,
@@ -58,6 +59,7 @@ interface StoreContextValue {
   addMenuItem: (item: Omit<MenuItem, 'id' | 'available'>) => Promise<void>;
   addStaffMember: (member: Omit<StaffUser, 'id' | 'active'>) => Promise<void>;
   toggleStaffActive: (id: string) => Promise<void>;
+  updateSettings: (patch: Partial<BusinessSettings>) => Promise<void>;
   resetDemoData: () => Promise<void>;
 }
 
@@ -73,6 +75,10 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         if (parsed && Array.isArray(parsed.tables)) {
           return {
             ...parsed,
+            settings: {
+              ...DEFAULT_BUSINESS_SETTINGS,
+              ...(parsed.settings || {}),
+            },
             tables: parsed.tables.map((t) => ({
               ...t,
               qrCode: t.qrCode || seedCodes.get(t.number) || String(1000 + t.number * 111),
@@ -493,6 +499,31 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
     [state, persistLocal]
   );
 
+  const updateSettings = useCallback(
+    async (patch: Partial<BusinessSettings>) => {
+      const nextSettings: BusinessSettings = {
+        ...DEFAULT_BUSINESS_SETTINGS,
+        ...(state.settings || {}),
+        ...patch,
+      };
+      try {
+        await fetch('/api/settings', {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(nextSettings),
+        });
+      } catch {
+        // offline fallback
+      }
+      persistLocal({
+        ...state,
+        settings: nextSettings,
+        updatedAt: Date.now(),
+      });
+    },
+    [state, persistLocal]
+  );
+
   const resetDemoData = useCallback(async () => {
     try {
       await fetch('/api/reset-demo', { method: 'POST' });
@@ -519,6 +550,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         addMenuItem,
         addStaffMember,
         toggleStaffActive,
+        updateSettings,
         resetDemoData,
       }}
     >

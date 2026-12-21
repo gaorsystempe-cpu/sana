@@ -149,6 +149,7 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
     addMenuItem,
     addStaffMember,
     toggleStaffActive,
+    updateSettings,
     resetDemoData,
   } = useStore();
 
@@ -193,6 +194,13 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
   const [newStaffName, setNewStaffName] = useState('');
   const [newStaffRole, setNewStaffRole] = useState<Exclude<UserRole, 'cliente'>>('mesero');
   const [newStaffPin, setNewStaffPin] = useState('');
+
+  // === BUSINESS PAYMENT & WHATSAPP SETTINGS ===
+  const [settingsHolder, setSettingsHolder] = useState(state.settings?.accountHolder || 'Sana Café & Brunch');
+  const [settingsWhatsapp, setSettingsWhatsapp] = useState(state.settings?.whatsappPhone || '987654321');
+  const [settingsYape, setSettingsYape] = useState(state.settings?.yapeNumber || '987654321');
+  const [settingsPlin, setSettingsPlin] = useState(state.settings?.plinNumber || '987654321');
+  const [savedSettings, setSavedSettings] = useState(false);
 
   const billRequestedTables = useMemo(() => {
     const set = new Set<number>();
@@ -1542,6 +1550,109 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
               Restaurar Demo
             </button>
           </div>
+
+          <form
+            onSubmit={async (e) => {
+              e.preventDefault();
+              await updateSettings({
+                accountHolder: settingsHolder.trim() || 'Sana Café & Brunch',
+                whatsappPhone: settingsWhatsapp.replace(/\D/g, ''),
+                yapeNumber: settingsYape.replace(/\D/g, ''),
+                plinNumber: settingsPlin.replace(/\D/g, ''),
+              });
+              setSavedSettings(true);
+              window.setTimeout(() => setSavedSettings(false), 2400);
+            }}
+            className="rounded-2xl border border-[#E2E0D9] bg-[#FFFFFF] dark:border-[#302A24] dark:bg-[#1B1815] p-5 space-y-4"
+          >
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-2.5">
+                <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-purple-500/12 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300">
+                  <Smartphone className="w-4 h-4" />
+                </div>
+                <div>
+                  <h3 className="font-display text-base font-bold">
+                    Pagos Delivery (Yape / Plin) y WhatsApp del negocio
+                  </h3>
+                  <p className="text-xs text-[#5A5E59] dark:text-[#A99F91]">
+                    Estos datos se muestran al cliente al confirmar su pedido por delivery.
+                  </p>
+                </div>
+              </div>
+              {savedSettings && (
+                <span className="inline-flex items-center gap-1 rounded-full bg-[#3D6B35]/12 px-3 py-1 text-xs font-bold text-[#3D6B35] dark:bg-[#74A86B]/15 dark:text-[#8BC082]">
+                  <Check className="w-3.5 h-3.5" />
+                  Guardado
+                </span>
+              )}
+            </div>
+
+            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3">
+              <div>
+                <label className="block text-[11px] font-semibold text-[#525651] dark:text-[#A99F91] mb-1">
+                  Titular de la cuenta
+                </label>
+                <input
+                  type="text"
+                  value={settingsHolder}
+                  onChange={(e) => setSettingsHolder(e.target.value)}
+                  placeholder="Nombre del titular"
+                  className="w-full h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3 text-sm text-[#161916] focus:outline-none focus:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#141210] dark:text-[#F5EFE4]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-purple-700 dark:text-purple-300 mb-1">
+                  Número Yape
+                </label>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  value={settingsYape}
+                  onChange={(e) => setSettingsYape(e.target.value)}
+                  placeholder="987654321"
+                  className="w-full h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3 font-mono text-sm text-[#161916] focus:outline-none focus:border-purple-600 dark:border-[#302A24] dark:bg-[#141210] dark:text-[#F5EFE4]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-cyan-700 dark:text-cyan-300 mb-1">
+                  Número Plin
+                </label>
+                <input
+                  type="tel"
+                  inputMode="tel"
+                  value={settingsPlin}
+                  onChange={(e) => setSettingsPlin(e.target.value)}
+                  placeholder="987654321"
+                  className="w-full h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3 font-mono text-sm text-[#161916] focus:outline-none focus:border-cyan-600 dark:border-[#302A24] dark:bg-[#141210] dark:text-[#F5EFE4]"
+                />
+              </div>
+              <div>
+                <label className="block text-[11px] font-semibold text-[#3D6B35] dark:text-[#8BC082] mb-1">
+                  WhatsApp de pedidos
+                </label>
+                <div className="relative">
+                  <MessageCircle className="w-4 h-4 text-[#25D366] absolute left-3 top-1/2 -translate-y-1/2" />
+                  <input
+                    type="tel"
+                    inputMode="tel"
+                    value={settingsWhatsapp}
+                    onChange={(e) => setSettingsWhatsapp(e.target.value)}
+                    placeholder="987654321"
+                    className="w-full h-11 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] pl-9 pr-3 font-mono text-sm text-[#161916] focus:outline-none focus:border-[#3D6B35] dark:border-[#302A24] dark:bg-[#141210] dark:text-[#F5EFE4]"
+                  />
+                </div>
+              </div>
+            </div>
+
+            <div className="flex justify-end">
+              <button
+                type="submit"
+                className="min-h-[42px] rounded-xl bg-[#3D6B35] px-5 text-xs font-bold text-white hover:bg-[#2F5528] dark:bg-[#74A86B] dark:text-[#12100E] transition"
+              >
+                Guardar datos de pago y WhatsApp
+              </button>
+            </div>
+          </form>
 
           <form
             onSubmit={async (e) => {
