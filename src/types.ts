@@ -72,6 +72,7 @@ export interface Order {
   status: OrderStatus;
   paymentStatus: 'pendiente' | 'pagado';
   paymentMethod: PaymentMethod;
+  paymentCode?: string;
   paidAmount?: number;
   changeAmount?: number;
   waiterName?: string;

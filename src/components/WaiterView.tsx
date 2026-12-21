@@ -325,7 +325,7 @@ export const WaiterView: React.FC<WaiterViewProps> = ({ onExitToPortal }) => {
                     className="min-h-[46px] flex items-center justify-center gap-2 rounded-xl bg-[#3D6B35] text-sm font-bold text-white hover:bg-[#2F5528] dark:bg-[#74A86B] dark:text-[#12100E] transition"
                   >
                     <CheckCircle2 className="w-4 h-4" />
-                    {activeOrderForSelected.status === 'listo' ? 'Entregado en Mesa' : 'Marcar Listo'}
+                    {activeOrderForSelected.status === 'listo' ? 'Ya se llevó a mesa' : 'Listo para llevar a mesa'}
                   </button>
                 )}
 

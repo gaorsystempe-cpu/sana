@@ -151,6 +151,7 @@ async function startServer() {
       status: body.status || 'pendiente',
       paymentStatus: body.paymentStatus || 'pendiente',
       paymentMethod: body.paymentMethod || 'pendiente',
+      paymentCode: body.paymentCode ? String(body.paymentCode).trim().toUpperCase().slice(0, 8) : undefined,
       paidAmount: body.paidAmount,
       changeAmount: body.changeAmount,
       waiterName: body.waiterName,
@@ -183,6 +184,7 @@ async function startServer() {
       status?: OrderStatus;
       paymentStatus?: 'pendiente' | 'pagado';
       paymentMethod?: PaymentMethod;
+      paymentCode?: string;
       paidAmount?: number;
       changeAmount?: number;
       items?: Order['items'];
@@ -201,6 +203,10 @@ async function startServer() {
     const updated: Order = {
       ...store.orders[idx],
       ...patch,
+      paymentCode:
+        patch.paymentCode !== undefined
+          ? String(patch.paymentCode).trim().toUpperCase().slice(0, 8) || undefined
+          : store.orders[idx].paymentCode,
       updatedAt: now,
     };
 

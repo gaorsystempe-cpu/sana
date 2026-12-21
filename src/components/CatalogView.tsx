@@ -162,6 +162,24 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
     return undefined;
   }, [mode, activeTableNum, currentTable, state.orders, lastPlacedOrderId]);
 
+  const tableUnpaidOrders = useMemo(() => {
+    if (mode !== 'mesa' || !activeTableNum) return [];
+    return state.orders.filter(
+      (o) =>
+        o.type === 'mesa' &&
+        o.tableNumber === activeTableNum &&
+        o.paymentStatus === 'pendiente' &&
+        o.status !== 'cancelado'
+    );
+  }, [mode, activeTableNum, state.orders]);
+
+  const tableUnpaidTotal = useMemo(
+    () => tableUnpaidOrders.reduce((sum, o) => sum + o.total, 0),
+    [tableUnpaidOrders]
+  );
+
+  const isBillRequested = currentTable?.status === 'cuenta_pedida';
+
   const filteredMenu = useMemo(() => {
     const q = searchQuery.trim().toLowerCase();
     return state.menu.filter((item) => {
@@ -310,12 +328,24 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
   const activeHero = featuredItems[heroIdx] || featuredItems[0];
 
-  const statusSteps: { key: Order['status']; label: string }[] = [
-    { key: 'pendiente', label: 'Recibido' },
-    { key: 'preparando', label: 'En cocina' },
-    { key: 'listo', label: mode === 'delivery' ? 'Listo / En camino' : 'Listo' },
-    { key: 'entregado', label: 'Entregado' },
+  const statusSteps: { key: 'recibido' | 'listo'; label: string }[] = [
+    { key: 'recibido', label: 'Recibido en cocina' },
+    {
+      key: 'listo',
+      label: mode === 'delivery' ? 'Listo para despacho' : 'Preparado para llevar a mesa',
+    },
   ];
+
+  const getOrderStageLabel = (status: Order['status']) => {
+    if (status === 'listo') return mode === 'delivery' ? 'Listo para despacho' : 'Listo para llevar';
+    if (status === 'entregado') return mode === 'delivery' ? 'Entregado' : 'En tu mesa';
+    return 'Recibido';
+  };
+
+  const getOrderStageIndex = (status: Order['status']) => {
+    if (status === 'listo' || status === 'entregado') return 1;
+    return 0;
+  };
 
   // Require QR/code verification + name & phone before opening the table catalog
   if (mode === 'mesa' && !verifiedMesaSession) {
@@ -390,7 +420,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
               </p>
               <p className="text-xs text-[#5A5E59] dark:text-[#A99F91] truncate">
                 {trackedOrder
-                  ? `Pedido ${trackedOrder.code} · Estado: ${trackedOrder.status.toUpperCase()}`
+                  ? `Pedido ${trackedOrder.code} · ${getOrderStageLabel(trackedOrder.status)}${isBillRequested ? ' · Cuenta pedida' : ''}`
                   : mode === 'mesa' && verifiedMesaSession
                   ? `${verifiedMesaSession.customerName} · ${verifiedMesaSession.customerPhone}`
                   : '1. Selecciona tus productos  ·  2. Completa tu dirección en el carrito'}
@@ -419,10 +449,17 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                 </button>
                 <button
                   onClick={handleRequestBill}
-                  className="min-h-[40px] inline-flex items-center gap-1.5 rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] px-3 py-2 text-xs font-medium hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#231F1B] dark:hover:bg-[#2C2621] transition whitespace-nowrap"
+                  disabled={isBillRequested}
+                  className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-xl px-3 py-2 text-xs font-semibold transition whitespace-nowrap ${
+                    isBillRequested
+                      ? 'border border-sky-500/40 bg-sky-500/12 text-sky-700 dark:text-sky-300'
+                      : tableUnpaidOrders.length > 0
+                      ? 'bg-[#3D6B35] text-white hover:bg-[#2F5528] dark:bg-[#74A86B] dark:text-[#12100E]'
+                      : 'border border-[#E2E0D9] bg-[#F7F6F2] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#231F1B] dark:hover:bg-[#2C2621]'
+                  }`}
                 >
-                  <Receipt className="w-3.5 h-3.5 text-[#3D6B35] dark:text-[#74A86B]" />
-                  Cuenta
+                  <Receipt className="w-3.5 h-3.5" />
+                  {isBillRequested ? 'Cuenta pedida' : 'Pedir cuenta'}
                 </button>
               </>
             )}
@@ -1203,7 +1240,7 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
 
               <div className="mt-6 space-y-3">
                 {statusSteps.map((step, idx) => {
-                  const currentIdx = statusSteps.findIndex((s) => s.key === trackedOrder.status);
+                  const currentIdx = getOrderStageIndex(trackedOrder.status);
                   const reached = idx <= currentIdx;
                   return (
                     <div key={step.key} className="flex items-center gap-3">
@@ -1237,10 +1274,38 @@ export const CatalogView: React.FC<CatalogViewProps> = ({
                   </div>
                 ))}
                 <div className="flex justify-between pt-2 text-sm font-bold">
-                  <span>Total</span>
-                  <span className="font-mono">S/ {trackedOrder.total.toFixed(2)}</span>
+                  <span>{tableUnpaidOrders.length > 1 ? `Total mesa (${tableUnpaidOrders.length} pedidos)` : 'Total'}</span>
+                  <span className="font-mono">
+                    S/ {(tableUnpaidOrders.length > 1 ? tableUnpaidTotal : trackedOrder.total).toFixed(2)}
+                  </span>
                 </div>
               </div>
+
+              {mode === 'mesa' && activeTableNum && trackedOrder.paymentStatus === 'pendiente' && (
+                <div className="mt-5 space-y-2">
+                  {isBillRequested ? (
+                    <div className="rounded-xl border border-sky-500/40 bg-sky-500/10 px-4 py-3 text-center text-xs font-semibold text-sky-700 dark:text-sky-300">
+                      Cuenta enviada a caja · En breve se acercan a tu mesa.
+                    </div>
+                  ) : (
+                    <button
+                      onClick={async () => {
+                        await handleRequestBill();
+                      }}
+                      className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-[#3D6B35] text-sm font-bold text-white hover:bg-[#2F5528] dark:bg-[#74A86B] dark:text-[#12100E] transition"
+                    >
+                      <Receipt className="w-4 h-4" />
+                      Pedir cuenta · S/ {(tableUnpaidOrders.length > 1 ? tableUnpaidTotal : trackedOrder.total).toFixed(2)}
+                    </button>
+                  )}
+                  <button
+                    onClick={() => setShowOrderStatusSheet(false)}
+                    className="w-full min-h-[42px] rounded-xl border border-[#E2E0D9] bg-[#F7F6F2] text-xs font-semibold text-[#161916] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#141210] dark:text-[#F5EFE4] transition"
+                  >
+                    Seguir pidiendo más
+                  </button>
+                </div>
+              )}
             </motion.div>
           </motion.div>
         )}

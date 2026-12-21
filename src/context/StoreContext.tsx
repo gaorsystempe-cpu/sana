@@ -34,6 +34,7 @@ interface CreateOrderInput {
   status?: OrderStatus;
   paymentStatus?: 'pendiente' | 'pagado';
   paymentMethod?: PaymentMethod;
+  paymentCode?: string;
   paidAmount?: number;
   changeAmount?: number;
   waiterName?: string;
@@ -47,7 +48,7 @@ interface StoreContextValue {
   createOrder: (input: CreateOrderInput) => Promise<Order>;
   updateOrder: (
     id: string,
-    patch: Partial<Pick<Order, 'status' | 'paymentStatus' | 'paymentMethod' | 'paidAmount' | 'changeAmount' | 'items' | 'subtotal' | 'discountPercent' | 'total'>>
+    patch: Partial<Pick<Order, 'status' | 'paymentStatus' | 'paymentMethod' | 'paymentCode' | 'paidAmount' | 'changeAmount' | 'items' | 'subtotal' | 'discountPercent' | 'total'>>
   ) => Promise<void>;
   updateTableStatus: (tableNumber: number, status: TableStatus, currentOrderId?: string | null) => Promise<void>;
   verifyTableQrCode: (tableNumber: number, code: string) => Promise<{ ok: boolean; error?: string }>;
@@ -207,6 +208,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
         status: input.status ?? 'pendiente',
         paymentStatus: input.paymentStatus ?? 'pendiente',
         paymentMethod: input.paymentMethod ?? 'pendiente',
+        paymentCode: input.paymentCode,
         paidAmount: input.paidAmount,
         changeAmount: input.changeAmount,
         waiterName: input.waiterName,
@@ -254,7 +256,7 @@ export const StoreProvider: React.FC<{ children: React.ReactNode }> = ({ childre
   const updateOrder = useCallback(
     async (
       id: string,
-      patch: Partial<Pick<Order, 'status' | 'paymentStatus' | 'paymentMethod' | 'paidAmount' | 'changeAmount' | 'items' | 'subtotal' | 'discountPercent' | 'total'>>
+      patch: Partial<Pick<Order, 'status' | 'paymentStatus' | 'paymentMethod' | 'paymentCode' | 'paidAmount' | 'changeAmount' | 'items' | 'subtotal' | 'discountPercent' | 'total'>>
     ) => {
       try {
         await fetch(`/api/orders/${id}`, {

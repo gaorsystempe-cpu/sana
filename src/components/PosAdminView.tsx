@@ -13,6 +13,7 @@ import {
   Delete,
   ExternalLink,
   LogOut,
+  MessageCircle,
   Monitor,
   Plus,
   Printer,
@@ -46,6 +47,78 @@ function formatPaymentMethod(method: PaymentMethod): string {
   if (method === 'efectivo') return 'Efectivo';
   if (method === 'tarjeta') return 'Tarjeta';
   return 'Por definir';
+}
+
+function normalizeWhatsappNumber(raw: string): string {
+  const digits = raw.replace(/\D/g, '');
+  if (!digits) return '';
+  // Default Peruvian country code when user enters a 9-digit mobile number
+  if (digits.length === 9 && digits.startsWith('9')) {
+    return `51${digits}`;
+  }
+  return digits;
+}
+
+function buildWhatsappTicketText(order: Order): string {
+  const dateStr = new Date(order.updatedAt || order.createdAt).toLocaleString('es-PE', {
+    day: '2-digit',
+    month: '2-digit',
+    year: 'numeric',
+    hour: '2-digit',
+    minute: '2-digit',
+  });
+  const originLabel =
+    order.type === 'delivery'
+      ? 'Delivery'
+      : order.tableNumber
+      ? `Mesa ${String(order.tableNumber).padStart(2, '0')}`
+      : 'Mostrador';
+
+  const itemLines = order.items.map((item) => {
+    const unit = item.unitPrice + item.extras.reduce((s, e) => s + e.price, 0);
+    const extrasText = item.extras.length > 0 ? ` (${item.extras.map((e) => e.label).join(', ')})` : '';
+    const baseText = item.baseChoice ? ` - ${item.baseChoice}` : '';
+    return `• ${item.quantity}x ${item.name}${baseText}${extrasText}  S/ ${(unit * item.quantity).toFixed(2)}`;
+  });
+
+  const paymentLine =
+    order.paymentMethod === 'yape_plin' && order.paymentCode
+      ? `Yape / Plin (Cód. #${order.paymentCode})`
+      : formatPaymentMethod(order.paymentMethod);
+
+  const lines = [
+    '*SANA — Café & Brunch*',
+    'Saludable · Natural · Delicioso',
+    '────────────────────',
+    `*Ticket:* ${order.code}`,
+    `*Fecha:* ${dateStr}`,
+    `*Canal:* ${originLabel}`,
+  ];
+
+  if (order.customerName) {
+    lines.push(`*Cliente:* ${order.customerName}`);
+  }
+  if (order.deliveryInfo?.address) {
+    lines.push(`*Entrega:* ${order.deliveryInfo.address}`);
+  }
+
+  lines.push('────────────────────');
+  lines.push(...itemLines);
+  lines.push('────────────────────');
+
+  if (order.discountPercent > 0) {
+    lines.push(`Subtotal: S/ ${order.subtotal.toFixed(2)}`);
+    lines.push(`Descuento: -${order.discountPercent}%`);
+  }
+  lines.push(`*TOTAL PAGADO: S/ ${order.total.toFixed(2)}*`);
+  lines.push(`*Método:* ${paymentLine}`);
+  if (order.changeAmount !== undefined && order.changeAmount > 0) {
+    lines.push(`Vuelto: S/ ${order.changeAmount.toFixed(2)}`);
+  }
+
+  lines.push('');
+  lines.push('¡Gracias por tu compra! Que disfrutes tu momento Sana.');
+  return lines.join('\n');
 }
 
 const POS_CATEGORIES = [
@@ -92,13 +165,16 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
   const [posTargetTable, setPosTargetTable] = useState<number | 'barra'>('barra');
   const [loadedOrderId, setLoadedOrderId] = useState<string | null>(null);
   const [posRightMode, setPosRightMode] = useState<'cola' | 'carta'>('cola');
-  const [posQueueFilter, setPosQueueFilter] = useState<'todos' | 'local' | 'delivery'>('todos');
+  const [posQueueFilter, setPosQueueFilter] = useState<'por_cobrar' | 'abiertas' | 'delivery'>('por_cobrar');
 
   // Payment Screen & Receipt Modal
   const [showPaymentModal, setShowPaymentModal] = useState(false);
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>('efectivo');
   const [cashTendered, setCashTendered] = useState<string>('');
+  const [yapePlinCode, setYapePlinCode] = useState<string>('');
   const [receiptOrder, setReceiptOrder] = useState<Order | null>(null);
+  const [receiptWhatsappPhone, setReceiptWhatsappPhone] = useState<string>('');
+  const [copiedReceipt, setCopiedReceipt] = useState(false);
 
   // === MESAS & GENERAL QR MODAL ===
   const [qrModalTarget, setQrModalTarget] = useState<{ type: 'general' } | { type: 'table'; table: TableInfo } | null>(null);
@@ -125,32 +201,40 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
     return set;
   }, [state.tables]);
 
-  const pendingQueueOrders = useMemo(() => {
+  // Only mesa orders whose customer/waiter requested the bill appear in "Por cobrar".
+  // Delivery and counter POS unpaid orders appear immediately.
+  const readyToChargeOrders = useMemo(() => {
     return state.orders
-      .filter((o) => o.paymentStatus === 'pendiente' && o.status !== 'cancelado')
-      .sort((a, b) => {
-        const aBill = a.type === 'mesa' && a.tableNumber && billRequestedTables.has(a.tableNumber) ? 0 : 1;
-        const bBill = b.type === 'mesa' && b.tableNumber && billRequestedTables.has(b.tableNumber) ? 0 : 1;
-        if (aBill !== bBill) return aBill - bBill;
-        return a.createdAt - b.createdAt;
-      });
+      .filter((o) => {
+        if (o.paymentStatus !== 'pendiente' || o.status === 'cancelado') return false;
+        if (o.type === 'mesa') {
+          return Boolean(o.tableNumber && billRequestedTables.has(o.tableNumber));
+        }
+        return true;
+      })
+      .sort((a, b) => a.createdAt - b.createdAt);
   }, [state.orders, billRequestedTables]);
 
-  const localQueueCount = useMemo(
-    () => pendingQueueOrders.filter((o) => o.type === 'mesa' || o.type === 'pos').length,
-    [pendingQueueOrders]
-  );
+  const openMesaOrders = useMemo(() => {
+    return state.orders
+      .filter((o) => {
+        if (o.paymentStatus !== 'pendiente' || o.status === 'cancelado') return false;
+        if (o.type !== 'mesa') return false;
+        return !(o.tableNumber && billRequestedTables.has(o.tableNumber));
+      })
+      .sort((a, b) => a.createdAt - b.createdAt);
+  }, [state.orders, billRequestedTables]);
 
   const deliveryQueueCount = useMemo(
-    () => pendingQueueOrders.filter((o) => o.type === 'delivery').length,
-    [pendingQueueOrders]
+    () => readyToChargeOrders.filter((o) => o.type === 'delivery').length,
+    [readyToChargeOrders]
   );
 
   const filteredQueueOrders = useMemo(() => {
-    if (posQueueFilter === 'local') return pendingQueueOrders.filter((o) => o.type === 'mesa' || o.type === 'pos');
-    if (posQueueFilter === 'delivery') return pendingQueueOrders.filter((o) => o.type === 'delivery');
-    return pendingQueueOrders;
-  }, [pendingQueueOrders, posQueueFilter]);
+    if (posQueueFilter === 'abiertas') return openMesaOrders;
+    if (posQueueFilter === 'delivery') return readyToChargeOrders.filter((o) => o.type === 'delivery');
+    return readyToChargeOrders;
+  }, [readyToChargeOrders, openMesaOrders, posQueueFilter]);
 
   const paidOrdersHistory = useMemo(
     () =>
@@ -332,15 +416,30 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
         : 'efectivo';
     setPaymentMethod(initialMethod);
     setCashTendered(posTotal.toFixed(2));
+    setYapePlinCode(loadedOrder?.paymentCode || '');
     setShowPaymentModal(true);
+  };
+
+  const openReceiptModal = (order: Order) => {
+    setReceiptOrder(order);
+    setReceiptWhatsappPhone(order.deliveryInfo?.phone || order.customerPhone || '');
+    setCopiedReceipt(false);
   };
 
   const tenderedNum = parseFloat(cashTendered) || 0;
   const changeDue = paymentMethod === 'efectivo' ? Math.max(0, tenderedNum - posTotal) : 0;
+  const cleanYapeCode = yapePlinCode.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 4);
+  const isPaymentValid =
+    paymentMethod === 'efectivo'
+      ? tenderedNum >= posTotal
+      : paymentMethod === 'yape_plin'
+      ? cleanYapeCode.length === 4
+      : true;
 
   const handleValidatePayment = async () => {
-    if (posCart.length === 0) return;
-    if (paymentMethod === 'efectivo' && tenderedNum < posTotal) return;
+    if (posCart.length === 0 || !isPaymentValid) return;
+
+    const paymentCode = paymentMethod === 'yape_plin' ? cleanYapeCode : undefined;
 
     let finalOrder: Order;
     if (loadedOrderId) {
@@ -356,6 +455,7 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
         total: posTotal,
         paymentStatus: 'pagado',
         paymentMethod,
+        paymentCode,
         paidAmount: paymentMethod === 'efectivo' ? tenderedNum : posTotal,
         changeAmount: changeDue,
         status: nextStatus,
@@ -368,9 +468,11 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
         total: posTotal,
         paymentStatus: 'pagado',
         paymentMethod,
+        paymentCode,
         paidAmount: paymentMethod === 'efectivo' ? tenderedNum : posTotal,
         changeAmount: changeDue,
         status: nextStatus,
+        updatedAt: Date.now(),
       };
     } else {
       finalOrder = await createOrder({
@@ -384,6 +486,7 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
         status: 'entregado',
         paymentStatus: 'pagado',
         paymentMethod,
+        paymentCode,
         paidAmount: paymentMethod === 'efectivo' ? tenderedNum : posTotal,
         changeAmount: changeDue,
         waiterName: staffSession?.name || 'Admin POS',
@@ -391,7 +494,8 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
     }
 
     setShowPaymentModal(false);
-    setReceiptOrder(finalOrder);
+    setYapePlinCode('');
+    openReceiptModal(finalOrder);
     setPosCart([]);
     setLoadedOrderId(null);
     setPosTargetTable('barra');
@@ -502,13 +606,13 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                 >
                   <Icon className="w-3.5 h-3.5" />
                   {t.label}
-                  {t.id === 'pos' && pendingQueueOrders.length > 0 && (
+                  {t.id === 'pos' && readyToChargeOrders.length > 0 && (
                     <span
                       className={`ml-0.5 font-mono tabular-nums text-[11px] font-bold ${
                         active ? 'text-white/90 dark:text-[#12100E]/90' : 'text-[#C07F38] dark:text-[#D8A468]'
                       }`}
                     >
-                      ({pendingQueueOrders.length})
+                      ({readyToChargeOrders.length})
                     </span>
                   )}
                 </button>
@@ -813,7 +917,7 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                   }`}
                 >
                   <Receipt className="w-3.5 h-3.5" />
-                  Pedidos por Cobrar ({pendingQueueOrders.length})
+                  Por cobrar ({readyToChargeOrders.length})
                 </button>
                 <button
                   onClick={() => setPosRightMode('carta')}
@@ -831,8 +935,8 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
               {posRightMode === 'cola' ? (
                 <div className="flex items-center gap-1.5 flex-wrap">
                   {[
-                    { id: 'todos' as const, label: `Todos (${pendingQueueOrders.length})` },
-                    { id: 'local' as const, label: `Local (${localQueueCount})` },
+                    { id: 'por_cobrar' as const, label: `Por cobrar (${readyToChargeOrders.length})` },
+                    { id: 'abiertas' as const, label: `En mesa (${openMesaOrders.length})` },
                     { id: 'delivery' as const, label: `Delivery (${deliveryQueueCount})` },
                   ].map((f) => (
                     <button
@@ -873,9 +977,15 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
               filteredQueueOrders.length === 0 ? (
                 <div className="flex-1 flex flex-col items-center justify-center rounded-2xl border border-[#E2E0D9] bg-[#FFFFFF] dark:border-[#302A24] dark:bg-[#1B1815] p-12 text-center">
                   <CheckCircle2 className="w-10 h-10 text-[#3D6B35] dark:text-[#74A86B] mb-3" />
-                  <p className="font-display text-base font-bold">No hay pedidos pendientes por cobrar</p>
+                  <p className="font-display text-base font-bold">
+                    {posQueueFilter === 'abiertas'
+                      ? 'No hay mesas abiertas sin cuenta'
+                      : 'No hay pedidos por cobrar'}
+                  </p>
                   <p className="text-xs text-[#5A5E59] dark:text-[#A99F91] mt-1 max-w-sm">
-                    Cuando un cliente pida en mesa QR o por Delivery, o el mozo solicite cuenta, aparecerá aquí listo para cobrar.
+                    {posQueueFilter === 'abiertas'
+                      ? 'Los pedidos activos en mesa aparecerán aquí mientras el cliente sigue consumiendo.'
+                      : 'Los pedidos de mesa aparecerán aquí apenas el cliente pida la cuenta desde el app, junto con los pedidos Delivery.'}
                   </p>
                   <button
                     onClick={handleStartFreshSale}
@@ -916,13 +1026,17 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                               )}
                             </div>
                             <span
-                              className={`text-[11px] font-semibold capitalize ${
+                              className={`text-[11px] font-semibold ${
                                 ord.status === 'entregado' || ord.status === 'listo'
                                   ? 'text-[#3D6B35] dark:text-[#74A86B]'
                                   : 'text-[#C07F38] dark:text-[#D8A468]'
                               }`}
                             >
-                              {ord.status}
+                              {ord.status === 'listo'
+                                ? 'Listo para llevar'
+                                : ord.status === 'entregado'
+                                ? 'En mesa'
+                                : 'Recibido'}
                             </span>
                           </div>
 
@@ -1390,13 +1504,20 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                       <td className="py-2.5 px-4 text-[#525651] dark:text-[#C4B9AA] max-w-xs truncate">
                         {ord.items.map((i) => `${i.quantity}x ${i.name}`).join(', ')}
                       </td>
-                      <td className="py-2.5 px-4">{formatPaymentMethod(ord.paymentMethod)}</td>
+                      <td className="py-2.5 px-4">
+                        <div className="font-medium">{formatPaymentMethod(ord.paymentMethod)}</div>
+                        {ord.paymentMethod === 'yape_plin' && ord.paymentCode && (
+                          <div className="font-mono text-[11px] font-bold text-[#6C3285] dark:text-[#C59CE0]">
+                            Cód. #{ord.paymentCode}
+                          </div>
+                        )}
+                      </td>
                       <td className="py-2.5 px-4 text-right font-mono tabular-nums font-bold text-[#3D6B35] dark:text-[#74A86B]">
                         S/ {ord.total.toFixed(2)}
                       </td>
                       <td className="py-2.5 px-4 text-right">
                         <button
-                          onClick={() => setReceiptOrder(ord)}
+                          onClick={() => openReceiptModal(ord)}
                           className="min-h-[32px] rounded-lg border border-[#E2E0D9] bg-[#F7F6F2] px-2.5 text-xs font-medium hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#141210] dark:hover:bg-[#29241F] transition"
                         >
                           Ticket
@@ -1510,95 +1631,339 @@ export const PosAdminView: React.FC<PosAdminViewProps> = ({ onExitToPortal, onOp
                 </div>
               )}
 
+              {paymentMethod === 'yape_plin' && (
+                <div className="space-y-2.5 rounded-2xl border border-[#7B3F9E]/25 bg-[#F6F1FA] p-4 dark:border-[#B582D6]/30 dark:bg-[#211828]">
+                  <div className="flex items-center justify-between gap-2">
+                    <label
+                      htmlFor="pos-yape-code"
+                      className="text-xs font-bold text-[#5C2B78] dark:text-[#D5B2EA]"
+                    >
+                      Código de operación Yape / Plin *
+                    </label>
+                    <span className="text-[11px] font-medium text-[#7B5A8E] dark:text-[#B99CCA]">
+                      4 dígitos
+                    </span>
+                  </div>
+
+                  <div className="relative">
+                    <div className="grid grid-cols-4 gap-2.5 pointer-events-none">
+                      {[0, 1, 2, 3].map((slotIdx) => {
+                        const char = cleanYapeCode[slotIdx] || '';
+                        const isFocused = cleanYapeCode.length === slotIdx;
+                        return (
+                          <div
+                            key={slotIdx}
+                            className={`h-13 flex items-center justify-center rounded-xl border-2 font-mono text-2xl font-bold transition-colors ${
+                              char
+                                ? 'border-[#6C3285] bg-white text-[#2E133B] shadow-sm dark:border-[#B582D6] dark:bg-[#16101B] dark:text-[#F4ECFA]'
+                                : isFocused
+                                ? 'border-[#6C3285]/60 bg-white dark:border-[#B582D6]/60 dark:bg-[#16101B]'
+                                : 'border-[#DECFE8] bg-white/70 text-[#A896B5] dark:border-[#3A2B45] dark:bg-[#16101B]/70'
+                            }`}
+                          >
+                            {char || '·'}
+                          </div>
+                        );
+                      })}
+                    </div>
+                    <input
+                      id="pos-yape-code"
+                      type="text"
+                      inputMode="numeric"
+                      maxLength={4}
+                      autoFocus
+                      value={cleanYapeCode}
+                      onChange={(e) =>
+                        setYapePlinCode(e.target.value.replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 4))
+                      }
+                      aria-label="Código de operación de 4 dígitos de Yape o Plin"
+                      className="absolute inset-0 h-full w-full opacity-0 cursor-text"
+                    />
+                  </div>
+
+                  <p className="text-center text-[11px] text-[#664A78] dark:text-[#C0A6D0]">
+                    Ingresa los 4 dígitos de verificación que muestra el comprobante del cliente.
+                  </p>
+                </div>
+              )}
+
               <button
-                disabled={paymentMethod === 'efectivo' && tenderedNum < posTotal}
+                disabled={!isPaymentValid}
                 onClick={handleValidatePayment}
                 className="w-full min-h-[48px] flex items-center justify-center gap-2 rounded-xl bg-[#3D6B35] text-sm font-bold text-white hover:bg-[#2F5528] dark:bg-[#74A86B] dark:text-[#12100E] dark:hover:bg-[#84B87B] disabled:opacity-40 transition"
               >
                 <CheckCircle2 className="w-5 h-5" />
-                Validar Venta e Imprimir Ticket
+                {paymentMethod === 'yape_plin' && cleanYapeCode.length < 4
+                  ? 'Ingresa los 4 dígitos de Yape / Plin'
+                  : 'Validar Cobro y Generar Ticket'}
               </button>
             </motion.div>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* === THERMAL RECEIPT MODAL === */}
+      {/* === HIGH-IMPACT SALES TICKET MODAL (PRINT + WHATSAPP) === */}
       <AnimatePresence>
-        {receiptOrder && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 backdrop-blur-sm p-4"
-            onClick={() => setReceiptOrder(null)}
-          >
+        {receiptOrder && (() => {
+          const ticketText = buildWhatsappTicketText(receiptOrder);
+          const waDigits = normalizeWhatsappNumber(receiptWhatsappPhone);
+          const waUrl = `https://wa.me/${waDigits}?text=${encodeURIComponent(ticketText)}`;
+          const originLabel =
+            receiptOrder.type === 'delivery'
+              ? 'DELIVERY'
+              : receiptOrder.tableNumber
+              ? `MESA ${String(receiptOrder.tableNumber).padStart(2, '0')}`
+              : 'MOSTRADOR';
+
+          return (
             <motion.div
-              initial={{ scale: 0.95, opacity: 0 }}
-              animate={{ scale: 1, opacity: 1 }}
-              exit={{ scale: 0.95, opacity: 0 }}
-              onClick={(e) => e.stopPropagation()}
-              className="w-full max-w-sm rounded-2xl bg-white text-neutral-900 p-6 shadow-2xl space-y-4"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 backdrop-blur-sm p-4 overflow-y-auto"
+              onClick={() => setReceiptOrder(null)}
             >
-              <div className="text-center border-b border-dashed border-neutral-300 pb-4 flex flex-col items-center">
-                <SanaLogo size="md" tone="dark" />
-                <p className="mt-1 text-xs text-neutral-500">Café &amp; Brunch · Saludable · Natural · Delicioso</p>
-                <p className="mt-2 font-mono tabular-nums text-xs font-bold">TICKET {receiptOrder.code}</p>
-                <p className="text-[11px] text-neutral-500">
-                  {new Date(receiptOrder.createdAt).toLocaleString('es-PE')}
-                </p>
-              </div>
+              <motion.div
+                initial={{ scale: 0.94, y: 12, opacity: 0 }}
+                animate={{ scale: 1, y: 0, opacity: 1 }}
+                exit={{ scale: 0.94, y: 12, opacity: 0 }}
+                transition={{ duration: 0.28, ease: [0.16, 1, 0.3, 1] }}
+                onClick={(e) => e.stopPropagation()}
+                className="w-full max-w-[390px] my-auto overflow-hidden rounded-[26px] bg-[#FAF9F6] text-[#161916] shadow-2xl"
+              >
+                {/* Botanical Editorial Ticket Header */}
+                <div className="relative bg-gradient-to-br from-[#1C2F1A] via-[#243D21] to-[#172415] px-6 pt-5 pb-6 text-[#FAF5EC]">
+                  <button
+                    type="button"
+                    onClick={() => setReceiptOrder(null)}
+                    aria-label="Cerrar ticket"
+                    className="absolute top-3.5 right-3.5 h-8 w-8 flex items-center justify-center rounded-full bg-white/10 text-[#FAF5EC]/80 hover:bg-white/20 hover:text-white transition"
+                  >
+                    <X className="w-4 h-4" />
+                  </button>
 
-              <div className="space-y-2 text-xs border-b border-dashed border-neutral-300 pb-4">
-                {receiptOrder.items.map((item) => {
-                  const unit = item.unitPrice + item.extras.reduce((s, e) => s + e.price, 0);
-                  return (
-                    <div key={item.cartId} className="flex justify-between gap-2">
-                      <span>
-                        {item.quantity}x {item.name}
-                        {item.baseChoice ? ` (${item.baseChoice})` : ''}
-                      </span>
-                      <span className="font-mono tabular-nums font-semibold">S/ {(unit * item.quantity).toFixed(2)}</span>
-                    </div>
-                  );
-                })}
-              </div>
-
-              <div className="space-y-1 text-xs">
-                <div className="flex justify-between font-bold text-base">
-                  <span>TOTAL</span>
-                  <span className="font-mono tabular-nums">S/ {receiptOrder.total.toFixed(2)}</span>
-                </div>
-                <div className="flex justify-between text-neutral-600">
-                  <span>Método</span>
-                  <span className="font-medium">{formatPaymentMethod(receiptOrder.paymentMethod)}</span>
-                </div>
-                {receiptOrder.changeAmount !== undefined && receiptOrder.changeAmount > 0 && (
-                  <div className="flex justify-between text-neutral-600">
-                    <span>Vuelto</span>
-                    <span className="font-mono tabular-nums">S/ {receiptOrder.changeAmount.toFixed(2)}</span>
+                  <div className="flex items-center justify-between gap-2 pr-8">
+                    <SanaLogo size="md" tone="light" />
+                    <span className="rounded-lg bg-[#E4B87E]/20 border border-[#E4B87E]/40 px-2.5 py-1 font-mono text-[11px] font-bold tracking-wider text-[#F0C995]">
+                      {originLabel}
+                    </span>
                   </div>
-                )}
-              </div>
 
-              <div className="grid grid-cols-2 gap-2 pt-2">
-                <button
-                  onClick={() => window.print()}
-                  className="min-h-[42px] flex items-center justify-center gap-1.5 rounded-xl bg-neutral-900 text-xs font-semibold text-white hover:bg-neutral-800"
-                >
-                  <Printer className="w-4 h-4" />
-                  Imprimir
-                </button>
-                <button
-                  onClick={() => setReceiptOrder(null)}
-                  className="min-h-[42px] rounded-xl border border-neutral-300 text-xs font-semibold text-neutral-800 hover:bg-neutral-100"
-                >
-                  Cerrar
-                </button>
-              </div>
+                  <p className="mt-2 text-[11px] tracking-wide text-[#CFE1CA]">
+                    Café &amp; Brunch · Saludable · Natural · Delicioso
+                  </p>
+
+                  <div className="mt-4 flex items-end justify-between gap-3 border-t border-white/12 pt-3">
+                    <div>
+                      <p className="text-[10px] font-semibold uppercase tracking-widest text-[#E4B87E]">
+                        Comprobante de Venta
+                      </p>
+                      <p className="font-mono tabular-nums text-lg font-bold leading-tight">
+                        {receiptOrder.code}
+                      </p>
+                    </div>
+                    <div className="text-right text-[11px] text-[#DCE8D8]">
+                      <p>
+                        {new Date(receiptOrder.updatedAt || receiptOrder.createdAt).toLocaleDateString('es-PE', {
+                          day: '2-digit',
+                          month: 'short',
+                          year: 'numeric',
+                        })}
+                      </p>
+                      <p className="font-mono tabular-nums">
+                        {new Date(receiptOrder.updatedAt || receiptOrder.createdAt).toLocaleTimeString('es-PE', {
+                          hour: '2-digit',
+                          minute: '2-digit',
+                        })}
+                      </p>
+                    </div>
+                  </div>
+                </div>
+
+                {/* Perforated Ticket Cut Divider */}
+                <div className="relative h-5 bg-[#FAF9F6] flex items-center">
+                  <span className="absolute -left-2.5 h-5 w-5 rounded-full bg-black/75" />
+                  <div className="w-full border-t-2 border-dashed border-[#DFDCD3] mx-4" />
+                  <span className="absolute -right-2.5 h-5 w-5 rounded-full bg-black/75" />
+                </div>
+
+                <div className="px-6 pb-6 space-y-4">
+                  {/* Customer Info Row */}
+                  <div className="flex items-start justify-between gap-3 rounded-2xl bg-[#F0EEE8] px-3.5 py-2.5 text-xs">
+                    <div className="min-w-0">
+                      <p className="text-[10px] font-semibold uppercase tracking-wider text-[#626661]">
+                        Cliente
+                      </p>
+                      <p className="font-bold text-[#161916] truncate">
+                        {receiptOrder.customerName || 'Cliente'}
+                      </p>
+                      {receiptOrder.deliveryInfo?.address && (
+                        <p className="text-[11px] text-[#525651] truncate mt-0.5">
+                          {receiptOrder.deliveryInfo.address}
+                        </p>
+                      )}
+                    </div>
+                    {(receiptOrder.deliveryInfo?.phone || receiptOrder.customerPhone) && (
+                      <div className="text-right shrink-0">
+                        <p className="text-[10px] font-semibold uppercase tracking-wider text-[#626661]">
+                          Teléfono
+                        </p>
+                        <p className="font-mono text-[11px] font-semibold text-[#161916]">
+                          {receiptOrder.deliveryInfo?.phone || receiptOrder.customerPhone}
+                        </p>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Itemized Breakdown */}
+                  <div className="space-y-2.5 max-h-48 overflow-y-auto pr-1">
+                    {receiptOrder.items.map((item) => {
+                      const unit = item.unitPrice + item.extras.reduce((s, e) => s + e.price, 0);
+                      return (
+                        <div key={item.cartId} className="flex items-start justify-between gap-3 text-xs">
+                          <div className="min-w-0">
+                            <p className="font-semibold text-[#161916] leading-snug">
+                              <span className="inline-block min-w-[22px] font-mono font-bold text-[#3D6B35]">
+                                {item.quantity}x
+                              </span>
+                              {item.name}
+                              {item.baseChoice ? ` (${item.baseChoice})` : ''}
+                            </p>
+                            {item.extras.length > 0 && (
+                              <p className="pl-[22px] text-[10px] text-[#A66A29]">
+                                {item.extras.map((e) => e.label).join(' · ')}
+                              </p>
+                            )}
+                          </div>
+                          <span className="font-mono tabular-nums font-bold text-[#161916] shrink-0">
+                            S/ {(unit * item.quantity).toFixed(2)}
+                          </span>
+                        </div>
+                      );
+                    })}
+                  </div>
+
+                  {/* Total Hero Box */}
+                  <div className="rounded-2xl border border-[#CBE0C5] bg-[#F2F7F0] p-4 space-y-2">
+                    {receiptOrder.discountPercent > 0 && (
+                      <div className="flex justify-between text-xs text-[#525651]">
+                        <span>Subtotal ({receiptOrder.discountPercent}% desc.)</span>
+                        <span className="font-mono tabular-nums line-through">
+                          S/ {receiptOrder.subtotal.toFixed(2)}
+                        </span>
+                      </div>
+                    )}
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-xs font-bold uppercase tracking-wider text-[#2E5428]">
+                        Total Pagado
+                      </span>
+                      <span className="font-mono tabular-nums text-2xl font-extrabold text-[#1D3E19]">
+                        S/ {receiptOrder.total.toFixed(2)}
+                      </span>
+                    </div>
+
+                    <div className="flex items-center justify-between gap-2 border-t border-[#CBE0C5] pt-2 text-xs">
+                      <span className="font-medium text-[#525651]">Método de pago</span>
+                      <span className="inline-flex items-center gap-1.5 font-bold text-[#161916]">
+                        {formatPaymentMethod(receiptOrder.paymentMethod)}
+                        {receiptOrder.paymentMethod === 'yape_plin' && receiptOrder.paymentCode && (
+                          <span className="rounded-md bg-[#6C3285] px-2 py-0.5 font-mono text-[11px] font-bold text-white tracking-wider">
+                            #{receiptOrder.paymentCode}
+                          </span>
+                        )}
+                      </span>
+                    </div>
+
+                    {receiptOrder.changeAmount !== undefined && receiptOrder.changeAmount > 0 && (
+                      <div className="flex justify-between text-xs text-[#525651]">
+                        <span>Vuelto entregado</span>
+                        <span className="font-mono tabular-nums font-bold text-[#A66A29]">
+                          S/ {receiptOrder.changeAmount.toFixed(2)}
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Brand Thank You + Mini Catalog QR */}
+                  <div className="flex items-center justify-between gap-3 rounded-2xl bg-[#F0EEE8]/70 px-3.5 py-2.5">
+                    <div className="min-w-0">
+                      <p className="font-display text-xs font-bold text-[#161916]">
+                        ¡Gracias por tu visita!
+                      </p>
+                      <p className="text-[10px] text-[#5A5E59] leading-snug mt-0.5">
+                        Escanea para ver la carta o vuelve pronto por tu brunch favorito.
+                      </p>
+                    </div>
+                    <div className="rounded-lg bg-white p-1.5 shrink-0 shadow-sm">
+                      <QRCodeSVG value={generalCatalogUrl} size={46} level="M" />
+                    </div>
+                  </div>
+
+                  {/* Send Ticket via WhatsApp */}
+                  <div className="space-y-2 border-t border-[#E2E0D9] pt-3">
+                    <label
+                      htmlFor="receipt-wa-phone"
+                      className="block text-[11px] font-semibold text-[#525651]"
+                    >
+                      Enviar ticket por WhatsApp
+                    </label>
+                    <div className="flex gap-2">
+                      <input
+                        id="receipt-wa-phone"
+                        type="tel"
+                        inputMode="tel"
+                        value={receiptWhatsappPhone}
+                        onChange={(e) => setReceiptWhatsappPhone(e.target.value)}
+                        placeholder="Ej. 987 654 321"
+                        className="flex-1 min-w-0 h-11 rounded-xl border border-[#DFDCD3] bg-white px-3 font-mono text-xs font-semibold text-[#161916] placeholder:text-[#8E928C] focus:border-[#25D366] focus:outline-none"
+                      />
+                      <a
+                        href={waUrl}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="min-h-[44px] inline-flex items-center justify-center gap-1.5 rounded-xl bg-[#1EA851] px-4 text-xs font-bold text-white shadow-sm hover:bg-[#199145] transition whitespace-nowrap shrink-0"
+                      >
+                        <MessageCircle className="w-4 h-4" />
+                        <span>Enviar WSP</span>
+                      </a>
+                    </div>
+                  </div>
+
+                  {/* Utility Actions */}
+                  <div className="grid grid-cols-3 gap-2">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(ticketText);
+                        setCopiedReceipt(true);
+                        window.setTimeout(() => setCopiedReceipt(false), 2000);
+                      }}
+                      className="min-h-[42px] flex items-center justify-center gap-1.5 rounded-xl border border-[#DFDCD3] bg-white text-xs font-semibold text-[#161916] hover:bg-[#F0EEE8] transition"
+                    >
+                      {copiedReceipt ? <Check className="w-3.5 h-3.5 text-[#3D6B35]" /> : <Copy className="w-3.5 h-3.5" />}
+                      {copiedReceipt ? 'Copiado' : 'Copiar'}
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => window.print()}
+                      className="min-h-[42px] flex items-center justify-center gap-1.5 rounded-xl bg-[#161916] text-xs font-semibold text-white hover:bg-[#2A2F2A] transition"
+                    >
+                      <Printer className="w-3.5 h-3.5" />
+                      Imprimir
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setReceiptOrder(null)}
+                      className="min-h-[42px] rounded-xl border border-[#DFDCD3] bg-[#F0EEE8] text-xs font-semibold text-[#161916] hover:bg-[#E4E1D9] transition"
+                    >
+                      Cerrar
+                    </button>
+                  </div>
+                </div>
+              </motion.div>
             </motion.div>
-          </motion.div>
-        )}
+          );
+        })()}
       </AnimatePresence>
 
       {/* === QR TABLE / GENERAL CATALOG MODAL === */}
