@@ -21,19 +21,13 @@ interface KitchenViewProps {
   onExitToPortal: () => void;
 }
 
-const KITCHEN_SOUND_KEY = 'sana_kitchen_sound_muted';
+const KITCHEN_SOUND_KEY = 'sana_kitchen_sound_muted_v2';
 
 export const KitchenView: React.FC<KitchenViewProps> = ({ onExitToPortal }) => {
   const { state, staffSession, logoutStaff, updateOrder } = useStore();
   const [tab, setTab] = useState<'recibido' | 'listo'>('recibido');
   const [now, setNow] = useState(Date.now());
-  const [muted, setMuted] = useState<boolean>(() => {
-    try {
-      return localStorage.getItem(KITCHEN_SOUND_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [muted, setMuted] = useState<boolean>(false);
   const [alertOrderCode, setAlertOrderCode] = useState<string | null>(null);
 
   const seenIncomingIdsRef = useRef<Set<string> | null>(null);
@@ -44,13 +38,18 @@ export const KitchenView: React.FC<KitchenViewProps> = ({ onExitToPortal }) => {
     return () => clearInterval(timer);
   }, []);
 
-  // Unlock Web Audio on first click/tap inside Kitchen KDS
+  // Unlock Web Audio on first user interaction inside Kitchen KDS
   useEffect(() => {
     const handleUnlock = () => unlockKitchenAudio();
-    window.addEventListener('pointerdown', handleUnlock, { once: true });
-    window.addEventListener('keydown', handleUnlock, { once: true });
+    handleUnlock();
+    window.addEventListener('pointerdown', handleUnlock, { passive: true });
+    window.addEventListener('touchstart', handleUnlock, { passive: true });
+    window.addEventListener('click', handleUnlock, { passive: true });
+    window.addEventListener('keydown', handleUnlock, { passive: true });
     return () => {
       window.removeEventListener('pointerdown', handleUnlock);
+      window.removeEventListener('touchstart', handleUnlock);
+      window.removeEventListener('click', handleUnlock);
       window.removeEventListener('keydown', handleUnlock);
     };
   }, []);
@@ -186,7 +185,7 @@ export const KitchenView: React.FC<KitchenViewProps> = ({ onExitToPortal }) => {
               title={muted ? 'Activar alerta sonora' : 'Silenciar alerta sonora'}
             >
               {muted ? <BellOff className="w-3.5 h-3.5" /> : <Bell className="w-3.5 h-3.5" />}
-              <span className="hidden sm:inline">{muted ? 'Sin sonido' : 'Sonido activo'}</span>
+              <span className="text-[11px] sm:text-xs">{muted ? 'Silencio' : 'Sonido'}</span>
             </button>
             <span className="hidden md:inline text-xs text-[#5A5E59] dark:text-[#A99F91]">
               {staffSession?.name || 'Cocina'}

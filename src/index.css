@@ -12,7 +12,10 @@
   body {
     font-family: var(--font-sans);
     -webkit-tap-highlight-color: transparent;
-    overscroll-behavior-y: contain;
+    min-height: 100%;
+    overflow-y: auto;
+    overscroll-behavior-y: auto;
+    -webkit-overflow-scrolling: touch;
     background-color: #F1F0EC;
     color: #161916;
     transition: background-color 200ms ease, color 200ms ease;

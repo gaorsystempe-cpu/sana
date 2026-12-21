@@ -93,11 +93,11 @@ export const PortalView: React.FC<PortalViewProps> = ({ onNavigate, onReplayIntr
   const activeSlide = PORTAL_GALLERY[slideIdx];
 
   return (
-    <div className="relative h-[100dvh] max-h-[100dvh] w-full overflow-hidden bg-[#F1F0EC] text-[#161916] dark:bg-[#12100E] dark:text-[#F5EFE4] transition-colors duration-200 select-none">
+    <div className="relative min-h-[100dvh] w-full lg:h-[100dvh] lg:max-h-[100dvh] lg:overflow-hidden bg-[#F1F0EC] text-[#161916] dark:bg-[#12100E] dark:text-[#F5EFE4] transition-colors duration-200 select-none">
       {/* ============================================================
           MOBILE LAYOUT (< lg): Full-Bleed Editorial Cover + Thumb Sheet
           ============================================================ */}
-      <div className="relative flex h-full w-full flex-col justify-between lg:hidden bg-[#15120F]">
+      <div className="relative flex min-h-[100dvh] w-full flex-col justify-between lg:hidden bg-[#15120F]">
         {/* Full-Bleed Living Dish Photography */}
         <div className="absolute inset-0 overflow-hidden bg-[#1A1612]">
           <AnimatePresence mode="sync">

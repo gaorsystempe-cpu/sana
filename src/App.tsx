@@ -128,7 +128,11 @@ function AppContent() {
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -8 }}
           transition={{ duration: 0.24, ease: [0.16, 1, 0.3, 1] }}
-          className={effectiveRoute.view === 'portal' ? 'h-[100dvh] overflow-hidden' : 'min-h-[100dvh]'}
+          className={
+            effectiveRoute.view === 'portal'
+              ? 'min-h-[100dvh] lg:h-[100dvh] lg:overflow-hidden'
+              : 'min-h-[100dvh]'
+          }
         >
           {effectiveRoute.view === 'portal' && (
             <PortalView

@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { Download, Share, WifiOff, X } from 'lucide-react';
+import { Download, RefreshCw, Share, WifiOff, X } from 'lucide-react';
 import { usePWAInstall } from '../hooks/usePWAInstall';
 import { useOnlineStatus } from '../hooks/useOnlineStatus';
 
@@ -8,9 +8,38 @@ export const PWAInstallButton: React.FC<{ variant?: 'default' | 'glass' }> = ({
 }) => {
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
   const [showIOSGuide, setShowIOSGuide] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+
+  const handleRefreshApp = async () => {
+    if (refreshing) return;
+    setRefreshing(true);
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        await reg?.update();
+      }
+    } catch {
+      // Ignore update errors and proceed to reload
+    }
+    window.location.reload();
+  };
 
   if (isInstalled) {
-    return null;
+    return (
+      <button
+        type="button"
+        onClick={() => void handleRefreshApp()}
+        aria-label="Actualizar página"
+        title="Actualizar página"
+        className={
+          variant === 'glass'
+            ? 'min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-full border border-white/25 bg-black/35 px-3 text-xs font-semibold text-[#FAF5EC] backdrop-blur-md hover:bg-black/50 transition active:scale-95 shrink-0'
+            : 'min-h-[40px] min-w-[40px] inline-flex items-center justify-center rounded-xl border border-[#E2E0D9] bg-[#FFFFFF] px-2.5 text-xs font-semibold text-[#161916] hover:bg-[#E8E6E0] dark:border-[#302A24] dark:bg-[#1E1A17] dark:text-[#F5EFE4] dark:hover:bg-[#29241F] transition active:scale-95 shrink-0'
+        }
+      >
+        <RefreshCw className={`w-3.5 h-3.5 ${refreshing ? 'animate-spin' : ''}`} />
+      </button>
+    );
   }
 
   if (isInstallable) {

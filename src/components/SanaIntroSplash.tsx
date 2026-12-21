@@ -10,7 +10,7 @@ import {
 import { ZenSoundEngine } from '../utils/zenAudio';
 import { SanaLogo } from './SanaLogo';
 
-const SOUND_MUTE_STORAGE_KEY = 'sana_intro_sound_muted';
+const SOUND_MUTE_STORAGE_KEY = 'sana_intro_sound_muted_v2';
 
 interface SanaIntroSplashProps {
   onComplete: () => void;
@@ -62,13 +62,7 @@ export const SanaIntroSplash: React.FC<SanaIntroSplashProps> = ({ onComplete }) 
   const [chapterIdx, setChapterIdx] = useState(0);
   const [cycleKey, setCycleKey] = useState(0);
   const [brandBeatDone, setBrandBeatDone] = useState(false);
-  const [isMuted, setIsMuted] = useState<boolean>(() => {
-    try {
-      return window.localStorage.getItem(SOUND_MUTE_STORAGE_KEY) === '1';
-    } catch {
-      return false;
-    }
-  });
+  const [isMuted, setIsMuted] = useState<boolean>(false);
   const [audioReady, setAudioReady] = useState(false);
 
   const engineRef = useRef<ZenSoundEngine | null>(null);
@@ -121,10 +115,14 @@ export const SanaIntroSplash: React.FC<SanaIntroSplashProps> = ({ onComplete }) 
     };
 
     window.addEventListener('pointerdown', unlockOnGesture, { passive: true });
+    window.addEventListener('touchstart', unlockOnGesture, { passive: true });
+    window.addEventListener('click', unlockOnGesture, { passive: true });
     window.addEventListener('keydown', unlockOnGesture, { passive: true });
 
     return () => {
       window.removeEventListener('pointerdown', unlockOnGesture);
+      window.removeEventListener('touchstart', unlockOnGesture);
+      window.removeEventListener('click', unlockOnGesture);
       window.removeEventListener('keydown', unlockOnGesture);
       engine.dispose(true);
       engineRef.current = null;
@@ -310,24 +308,22 @@ export const SanaIntroSplash: React.FC<SanaIntroSplashProps> = ({ onComplete }) 
             type="button"
             data-zen-sound-toggle="true"
             onClick={() => void handleToggleSound()}
-            aria-label={
+            aria-label={isMuted ? 'Activar sonido' : 'Silenciar sonido'}
+            className={`min-h-[40px] inline-flex items-center gap-1.5 rounded-full border px-3.5 text-xs font-semibold backdrop-blur-md transition active:scale-95 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70 ${
               isMuted
-                ? 'Activar sonido zen'
-                : audioReady
-                ? 'Silenciar sonido zen'
-                : 'Activar sonido zen'
-            }
-            className="min-h-[40px] inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/30 px-3.5 text-xs font-semibold text-[#F5EFE4] backdrop-blur-md hover:bg-white/15 transition active:scale-95 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white/70"
+                ? 'border-white/25 bg-black/30 text-[#E7D8C3]/85 hover:bg-white/15'
+                : 'border-[#E4B87E]/50 bg-[#E4B87E]/20 text-[#FAF5EC] hover:bg-[#E4B87E]/30'
+            }`}
           >
             {isMuted ? (
               <VolumeX className="w-3.5 h-3.5 text-[#E7D8C3]/75" />
             ) : (
               <Volume2
-                className={`w-3.5 h-3.5 ${audioReady ? 'text-[#E4B87E]' : 'text-[#F5EFE4]'}`}
+                className={`w-3.5 h-3.5 text-[#E4B87E] ${audioReady ? 'animate-pulse' : ''}`}
               />
             )}
             <span className="whitespace-nowrap">
-              {isMuted ? 'Silencio' : audioReady ? 'Sonido' : 'Activar audio'}
+              {isMuted ? 'Silencio' : 'Sonido activo'}
             </span>
           </button>
           <button
